@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Flooding Results, dynamic</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+  /* Standalone reference file, doesn't link css/style.css, so this is
+     its own complete copy of the same board token set (names match the
+     shared :root in css/style.css exactly). This supersedes the
+     previous Ocean-palette copy. */
+  :root{
+    --canvas: linear-gradient(180deg,#0D2A3E 0%,#081D2C 100%);
+    --canvas-solid: #0A2233;
+    --panel: linear-gradient(180deg,#163D55 0%,#12334A 100%);
+    --panel-border: #23516E;
+    --track: #0F2C3F;
+    --on-dark: #E8F1F6;
+    --on-dark-mut: #7FA3B8;
+    --teal: #1FA3A8;
+    --teal-grad: linear-gradient(180deg,#25B3B8 0%,#1A8F94 100%);
+    --teal-shadow: #146F73;
+    --garnet: #C2455E;
+    --emerald: #2E9E76;
+    --sapphire: #4A7BC8;
+    --amethyst: #8A6BC1;
+    --on-teal: #03242B;
+    --r:16px
+  }
+  *{box-sizing:border-box}html,body{margin:0}
+  body{font-family:'Nunito',system-ui,sans-serif;color:var(--on-dark);background:var(--canvas);min-height:100vh;
+    display:flex;align-items:flex-start;justify-content:center;padding:20px}
+  .card{background:var(--panel);border-radius:12px;max-width:440px;width:100%;box-shadow:none;border:1px solid var(--panel-border);overflow:hidden}
+  .top{background:var(--teal-grad);color:var(--on-teal);padding:16px 18px}
+  .top h2{font-family:'Fredoka';margin:0;font-size:1.35rem}
+  .top .sub{font-size:.8rem;opacity:.9;margin-top:2px}
+  .arm{display:flex;gap:6px;margin-top:12px}
+  .arm button{flex:1;border:0;cursor:pointer;font-family:'Nunito';font-weight:800;font-size:.78rem;padding:7px;border-radius:10px;
+    background:rgba(255,255,255,.18);color:var(--on-teal)}
+  .arm button.on{background:var(--on-teal);color:#FFFFFF}
+  .body{padding:16px 18px 20px}
+  .sec{margin-bottom:16px}
+  .lab{font-family:'Nunito';font-weight:800;font-size:.72rem;letter-spacing:1px;text-transform:uppercase;color:var(--on-dark-mut);margin:0 0 8px}
+  .haz{display:flex;gap:8px;flex-wrap:wrap}
+  .haz .pill{background:var(--track);border-radius:10px;padding:6px 10px;font-size:.82rem;font-weight:700;display:flex;gap:6px;align-items:center;color:var(--on-dark)}
+  .haz .pill small{color:var(--on-dark-mut);font-weight:700}
+  /* waterfall, flat solid fills only (Step 5): color encodes value, no gradient */
+  .wf{display:grid;gap:7px}
+  .wf .row{display:grid;grid-template-columns:78px 1fr 54px;align-items:center;gap:8px;font-size:.82rem;font-weight:800;color:var(--on-dark)}
+  .wf .track{height:20px;background:var(--track);border-radius:6px;overflow:hidden}
+  .wf .fill{height:100%;transform-origin:left;transform:scaleX(0);transition:transform .7s cubic-bezier(.22,1,.36,1);border-radius:6px}
+  .wf .fill.threat{background:var(--garnet)}.wf .fill.prot{background:var(--emerald)}.wf .fill.dmg{background:var(--garnet)}
+  .wf .num{text-align:right}
+  /* pictograph */
+  .picto{display:flex;flex-direction:column;gap:8px}
+  .picto .grp{display:flex;align-items:center;gap:8px}
+  .picto .icons{display:flex;flex-wrap:wrap;gap:2px;font-size:1rem;line-height:1}
+  .picto .icons span{opacity:0;animation:pop .3s ease forwards}
+  .picto .cnt{font-family:'Fredoka';font-size:.95rem;min-width:78px;color:var(--on-dark)}
+  @keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+  /* charts */
+  svg.chart{width:100%;height:auto;display:block}
+  .draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);transition:stroke-dashoffset 1s ease}
+  .draw.in{stroke-dashoffset:0}
+  .cap{font-size:.8rem;color:var(--on-dark-mut);line-height:1.45;margin:8px 2px 0}
+  .cap b{color:var(--on-dark)}
+  .armA-note{background:var(--track);border:1.5px dashed var(--panel-border);border-radius:12px;padding:10px 12px;font-size:.78rem;color:var(--on-dark)}
+  .budget-line{font-size:.9rem;font-weight:800;margin-top:6px;color:var(--on-dark)}
+  .budget-line .down{color:var(--garnet)}
+  .ctl{display:flex;gap:10px;margin-top:4px}
+  .btn{flex:1;font-family:'Fredoka';font-size:1rem;color:var(--on-teal);border:0;cursor:pointer;padding:11px;border-radius:999px;
+    background:var(--teal-grad);box-shadow:0 3px 0 var(--teal-shadow)}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--teal-shadow)}
+  .btn.ghost{background:transparent;color:var(--on-dark);border:1px solid var(--panel-border);box-shadow:none}
+  .btn.ghost:active{transform:none;box-shadow:none}
+  @media (prefers-reduced-motion:reduce){.wf .fill,.draw,.picto .icons span{transition:none!important;animation:none!important;opacity:1!important;stroke-dashoffset:0!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <h2>🌊 Flooding Results</h2>
+    <div class="sub" id="roundSub">Round 1 of 4</div>
+    <div class="arm">
+      <button id="armAbtn" class="on" onclick="setArm('A')">Arm A (control)</button>
+      <button id="armBbtn" onclick="setArm('B')">Arm B (cumulative)</button>
+    </div>
+  </div>
+  <div class="body">
+    <div class="sec">
+      <p class="lab">Weather this round</p>
+      <div class="haz" id="haz"></div>
+    </div>
+
+    <div class="sec">
+      <p class="lab">Threat → Protection → Damage</p>
+      <div class="wf">
+        <div class="row"><span>Total threat</span><div class="track"><div class="fill threat" id="wfThreat"></div></div><span class="num" id="nThreat">$0</span></div>
+        <div class="row"><span>Protection</span><div class="track"><div class="fill prot" id="wfProt"></div></div><span class="num" id="nProt">$0</span></div>
+        <div class="row"><span>Final damage</span><div class="track"><div class="fill dmg" id="wfDmg"></div></div><span class="num" id="nDmg">$0</span></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="lab">Who was hit</p>
+      <div class="picto">
+        <div class="grp"><div class="icons" id="icHomes"></div><div class="cnt" id="cntHomes"></div></div>
+        <div class="grp"><div class="icons" id="icRoads"></div><div class="cnt" id="cntRoads"></div></div>
+        <div class="grp"><div class="icons" id="icPeople"></div><div class="cnt" id="cntPeople"></div></div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <p class="lab">Budget</p>
+      <svg class="chart" id="budgetChart" viewBox="0 0 380 90" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="budget-line" id="budgetLine"></div>
+    </div>
+
+    <!-- Arm B ONLY: the cumulative NF-vs-extreme story = the manipulation -->
+    <div class="sec" id="cumSec">
+      <p class="lab">Small floods vs big storms, so far</p>
+      <svg class="chart" id="cumChart" viewBox="0 0 380 170" preserveAspectRatio="xMidYMid meet"></svg>
+      <p class="cap" id="cumCap"></p>
+    </div>
+    <div class="sec" id="armANote" style="display:none">
+      <div class="armA-note">In <b>Arm A</b> players see only this round's incident, no running "adding up" chart. That cumulative view is the Arm B manipulation, so it must stay hidden here.</div>
+    </div>
+
+    <div class="ctl">
+      <button class="btn ghost" onclick="reset()">↺ Restart</button>
+      <button class="btn" id="nextBtn" onclick="advance()">Next round →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROUNDS=[
+  {events:[["🌦️","Light Rain",2,6],["🌦️","Light Rain",2,6]], threat:12, prot:6, dmg:6,  homes:11, roads:2, people:45, nf:3, budget:191},
+  {events:[["🌊","High Tide",5,18],["🌧️","Heavy Rain",4,12]], threat:34, prot:10, dmg:22, homes:20, roads:3, people:80, nf:5, budget:164},
+  {events:[["🌀","Storm Surge",7,40]], threat:40, prot:14, dmg:26, homes:28, roads:4, people:110, nf:7, budget:131},
+  {events:[["🌊","High Tide",5,18],["⛈️","Thunderstorm",6,16]], threat:34, prot:18, dmg:16, homes:18, roads:3, people:70, nf:9, budget:106},
+];
+let round=1, arm='A';
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function setArm(a){ arm=a; document.getElementById('armAbtn').classList.toggle('on',a==='A'); document.getElementById('armBbtn').classList.toggle('on',a==='B'); render(); }
+function advance(){ if(round<4){round++;render();} }
+function reset(){ round=1; render(); }
+
+function countUp(el,to,prefix){ if(reduced){el.textContent=(prefix||'')+to;return;} let s=0,steps=18,i=0; const t=setInterval(()=>{i++;el.textContent=(prefix||'')+Math.round(to*i/steps);if(i>=steps){el.textContent=(prefix||'')+to;clearInterval(t);}},18); }
+function icons(id,emoji,count,per){ const el=document.getElementById(id); const n=Math.max(1,Math.round(count/per)); let h=''; for(let i=0;i<Math.min(n,14);i++) h+=`<span style="animation-delay:${i*40}ms">${emoji}</span>`; el.innerHTML=h; }
+
+function render(){
+  const d=ROUNDS[round-1];
+  document.getElementById('roundSub').textContent='Round '+round+' of 4';
+
+  // hazards
+  document.getElementById('haz').innerHTML = d.events.map(e=>`<div class="pill">${e[0]} ${e[1]} <small>sev ${e[2]}/9 · $${e[3]}</small></div>`).join('');
+
+  // waterfall (scaled to total threat)
+  const T=d.threat;
+  document.getElementById('wfThreat').style.transform='scaleX(0)';
+  document.getElementById('wfProt').style.transform='scaleX(0)';
+  document.getElementById('wfDmg').style.transform='scaleX(0)';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.getElementById('wfThreat').style.transform='scaleX(1)';
+    document.getElementById('wfProt').style.transform='scaleX('+(d.prot/T)+')';
+    document.getElementById('wfDmg').style.transform='scaleX('+(d.dmg/T)+')';
+  }));
+  countUp(document.getElementById('nThreat'),T,'$');
+  countUp(document.getElementById('nProt'),d.prot,'$');
+  countUp(document.getElementById('nDmg'),d.dmg,'$');
+
+  // pictograph
+  icons('icHomes','🏠',d.homes,1); document.getElementById('cntHomes').textContent=d.homes+' homes';
+  icons('icRoads','🚧',d.roads,1); document.getElementById('cntRoads').textContent=d.roads+' roads';
+  icons('icPeople','👥',d.people,5); document.getElementById('cntPeople').textContent=d.people+' people';
+
+  drawBudget();
+  const prevB = round>1?ROUNDS[round-2].budget:200;
+  document.getElementById('budgetLine').innerHTML=`$${prevB} → <span class="down">$${d.budget}</span> <span style="color:var(--muted);font-weight:700">(−$${d.dmg} storm, −$${d.nf} nuisance)</span>`;
+
+  // Arm B cumulative section
+  const showCum = arm==='B';
+  document.getElementById('cumSec').style.display = showCum?'block':'none';
+  document.getElementById('armANote').style.display = showCum?'none':'block';
+  if(showCum) drawCumulative();
+}
+
+function drawBudget(){
+  const svg=document.getElementById('budgetChart'); const W=380,H=90,pad=14, maxB=200;
+  const xs=r=>pad+(r-1)/3*(W-2*pad), ys=v=>H-12-(v/maxB)*(H-24);
+  let pts=[]; for(let r=1;r<=round;r++) pts.push([xs(r),ys(ROUNDS[r-1].budget)]);
+  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+  const area=line+` L${xs(round)},${H-12} L${xs(1)},${H-12} Z`;
+  svg.innerHTML=`<path d="${area}" fill="#8A6BC122"/>
+    <path id="bLine" d="${line}" fill="none" stroke="#8A6BC1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="#8A6BC1"/>`).join('')}`;
+  drawAnim(svg.querySelector('#bLine'));
+}
+
+function drawCumulative(){
+  const svg=document.getElementById('cumChart'); const W=380,H=170,pad=22;
+  let cNF=0,cEx=0; const nf=[],ex=[];
+  for(let r=1;r<=round;r++){ cNF+=ROUNDS[r-1].nf; cEx+=ROUNDS[r-1].dmg; nf.push(cNF); ex.push(cEx); }
+  const maxV=Math.max(cEx,10);
+  const xs=r=>pad+(r-1)/3*(W-2*pad), ys=v=>H-24-(v/maxV)*(H-44);
+  const mk=arr=>arr.map((v,i)=>((i?'L':'M')+xs(i+1).toFixed(1)+','+ys(v).toFixed(1))).join(' ');
+  const dots=(arr,c)=>arr.map((v,i)=>`<circle cx="${xs(i+1).toFixed(1)}" cy="${ys(v).toFixed(1)}" r="3.6" fill="${c}"/>`).join('');
+  svg.innerHTML=`
+    <text x="${pad}" y="12" font-family="Nunito" font-weight="800" font-size="11" fill="#C2455E">● Big storms  $${cEx}</text>
+    <text x="${pad+150}" y="12" font-family="Nunito" font-weight="800" font-size="11" fill="#4A7BC8">● Small floods  $${cNF}</text>
+    <path id="exLine" d="${mk(ex)}" fill="none" stroke="#C2455E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path id="nfLine" d="${mk(nf)}" fill="none" stroke="#4A7BC8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${dots(ex,'#C2455E')}${dots(nf,'#4A7BC8')}
+    ${[1,2,3,4].map(r=>`<text x="${xs(r)}" y="${H-6}" text-anchor="middle" font-family="Nunito" font-size="10" fill="#7FA3B8">R${r}</text>`).join('')}`;
+  drawAnim(svg.querySelector('#exLine')); drawAnim(svg.querySelector('#nfLine'));
+  document.getElementById('cumCap').innerHTML =
+    `<b>Small floods hit every single round</b>, big storms are rarer, but the small ones keep stacking up. By round ${round}, nuisance flooding has cost <b>$${cNF}</b>.`;
+}
+
+function drawAnim(el){ if(!el||reduced) return; const len=el.getTotalLength(); el.style.setProperty('--len',len); el.classList.add('draw'); void el.getBoundingClientRect(); requestAnimationFrame(()=>el.classList.add('in')); }
+
+render();
+</script>
+</body>
+</html>

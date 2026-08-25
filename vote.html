@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌊 Flood Busters, Vote</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <meta name="theme-color" content="#0A2233">
+  <meta name="color-scheme" content="dark">
+  <style>
+    /* This page can show a persistent role banner above whichever screen is
+       active, override the shared stylesheet's row layout to stack them. */
+    body { flex-direction: column; gap: 12px; padding: 16px 0; }
+    /* Colors below reference the palette variables declared once on :root
+       in css/style.css (linked above), this page doesn't duplicate hex
+       values, so a future palette change only touches that file.
+       The chat widget (#chatToggleBtn/#chatWindow/.chat-chip/.fac-dot) is
+       intentionally left out of this pass: its markup/CSS is identical to
+       index.html's in-game chat.
+       IMPORTANT, the comprehension-check screen (microcopyScreen) stays
+       excluded (must render exactly as before): .comp-opt-btn/.term-chip
+       are pinned to literal LUXE hex rather than var(), so they must NOT
+       pick up whatever :root now says. The pre/post-survey Likert screens
+       (preSurveyScreen/surveyScreen) were brought into the dark palette
+       to match index.html's pass-the-device survey screens, .likert-*
+       below mirrors index.html's copy of these same rules exactly, so
+       both modes render the Likert scale identically. .vote-name-btn/
+       .survey-opt-btn stay pinned to literal LUXE hex (white option
+       cards, dark text) since index.html's .survey-option uses the same
+       colors for its reflection-survey options, already consistent
+       between modes, nothing to change there. .vote-status-msg/.vote-
+       round-label/.advice-card are used only in the reskinned waitScreen/
+       voteScreen, so they keep using var() and track the Ocean palette. */
+    .vote-name-btn { display:block; width:100%; margin:6px 0; padding:12px 16px; border-radius:14px; border:1px solid #D1C7BD; background:#FFFFFF; font-family:'Nunito',sans-serif; font-size:1em; font-weight:700; color:#322D29; cursor:pointer; -webkit-appearance:none; appearance:none; }
+    .vote-name-btn:hover { background:#EFE9E1; }
+    .vote-status-msg { text-align:center; font-family:'Nunito',sans-serif; color:var(--on-dark-mut); font-size:0.95em; line-height:1.5; }
+    .vote-round-label { text-align:center; font-family:'Fredoka One',cursive; color:var(--on-dark); font-size:1.1em; margin-bottom:14px; }
+    .vote-error { color:#c62828; font-family:'Nunito',sans-serif; font-size:0.85em; text-align:center; min-height:1.2em; margin-top:8px; }
+    /* Voting countdown on the student device, mirrors the host's existing
+       3-minute voting timer (startTimer() in js/app.js). Informational only:
+       the host stays authoritative for actually closing the round. */
+    .vote-timer { display:flex; align-items:center; justify-content:center; gap:8px; margin:0 0 14px; padding:7px 12px; border:1px solid var(--chip-border); border-radius:12px; background:var(--track); font-family:'Nunito',sans-serif; }
+    .vote-timer span { color:var(--on-dark-mut); font-size:0.72em; font-weight:800; }
+    .vote-timer strong { color:var(--teal-tint); font-family:'Fredoka One',cursive; font-size:1.15em; letter-spacing:0.04em; }
+    .vote-timer.is-low strong { color:#ff8a80; }
+    .vote-voted-tag { display:inline-block; background:var(--panel); border:1px solid var(--emerald); color:var(--emerald); border-radius:20px; padding:4px 14px; font-family:'Nunito',sans-serif; font-weight:700; font-size:0.85em; margin-top:10px; }
+    .survey-opt-btn { text-align:left; font-weight:400 !important; font-size:0.88em !important; }
+    .survey-opt-btn.selected { background:#EFE9E1; border-color:#72383D; font-weight:700 !important; }
+    .likert-row { display:flex; gap:4px; flex-wrap:wrap; }
+    .likert-btn { flex:1 1 18%; min-width:58px; padding:8px 3px; border-radius:10px; border:2px solid #90caf9; background:white; font-family:'Nunito',sans-serif; font-size:0.68em; font-weight:700; color:#1565c0; cursor:pointer; text-align:center; -webkit-appearance:none; appearance:none; }
+    .likert-btn.selected { background:#1565c0; color:white; border-color:#0d47a1; }
+    .likert-skip-btn { display:block; margin:6px auto 0; padding:4px 10px; border-radius:10px; border:1.5px dashed rgba(255,255,255,0.35); background:none; font-family:'Nunito',sans-serif; font-size:0.68em; font-weight:700; color:rgba(255,255,255,0.55); cursor:pointer; }
+    .likert-skip-btn.selected { background:rgba(255,255,255,0.15); color:#fff; border-style:solid; }
+    .likert-item { margin-bottom:16px; }
+    .likert-item p { font-family:'Nunito',sans-serif; font-weight:700; color:#fff; font-size:0.86em; margin-bottom:8px; }
+    .comp-opt-btn { text-align:left; }
+    .comp-opt-btn.correct { background:#FFFFFF; border-color:#77836A; }
+    .comp-opt-btn.incorrect { background:#FFFFFF; border-color:#72383D; }
+    .comp-opt-btn.skipped { background:#FFFFFF; border-color:#D1C7BD; }
+    .term-chip { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; margin-left:6px; border-radius:50%; border:1px solid #D1C7BD; background:#FFFFFF; color:#322D29; font-family:'Nunito',sans-serif; font-weight:700; font-size:0.75em; cursor:pointer; vertical-align:middle; }
+    .term-chip:hover { background:#EFE9E1; }
+    #myRoleBanner { display:none; max-width:420px; margin:0 auto; background:var(--chip); border:1px solid var(--chip-border); color:var(--on-dark); border-radius:16px; padding:14px 18px; font-family:'Nunito',sans-serif; }
+    #myRoleBanner .role-icon { font-size:1.8em; margin-right:8px; }
+    #myRoleBanner .role-name { font-family:'Fredoka One',cursive; font-size:1.1em; color:var(--on-dark); }
+    #myRoleBanner .role-goal { font-size:0.85em; opacity:0.9; margin-top:4px; color:var(--on-dark-mut); }
+    .advice-card { max-width:420px; margin:0 auto 14px; background:var(--panel); border:1px solid var(--panel-border); border-left:3px solid #1FA3A8; color:var(--on-dark-soft); border-radius:14px; padding:14px 16px; font-family:'Nunito',sans-serif; }
+    .advice-card .advice-label { font-family:'Fredoka One',cursive; font-size:0.85em; color:var(--on-dark); margin-bottom:4px; }
+    .advice-card .advice-text { font-size:0.9em; line-height:1.5; }
+    .fac-dot { display:inline-block; width:6px; height:6px; border-radius:50%; background:#90caf9; margin-right:3px; animation:facPulse 1s infinite ease-in-out; }
+    .fac-dot:nth-child(2){animation-delay:0.15s;} .fac-dot:nth-child(3){animation-delay:0.3s;}
+    /* Tablet landscape: use the wide screen instead of keeping the voting
+       choices inside the phone-sized 420px column. */
+    @media (min-width:720px) and (orientation:landscape) {
+      #voteScreen {
+        width:min(96vw,1000px) !important;
+        max-width:min(96vw,1000px) !important;
+      }
+      #voteScreen .advice-card { max-width:none; }
+      #voteScreen .protection-options {
+        grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+        gap:8px !important;
+        margin:8px 0 !important;
+      }
+      #voteScreen .protection-card { min-width:0; padding:10px 8px; }
+    }
+    /* Short tablet/laptop viewports: keep the complete vote UI above the
+       browser controls without hiding any choice or requiring page scroll. */
+    @media (min-width:720px) and (max-height:760px) {
+      body { min-height:100svh; padding:5px 0; gap:4px; align-items:flex-start; }
+      #myRoleBanner {
+        width:min(96vw,1000px); max-width:min(96vw,1000px);
+        padding:7px 12px; border-radius:10px;
+      }
+      #myRoleBanner .role-icon { font-size:1.25em; }
+      #myRoleBanner .role-name { font-size:0.95em; }
+      #myRoleBanner .role-goal { display:inline; margin-left:10px; font-size:0.75em; }
+      #voteScreen { margin:0 auto; padding:5px 10px; }
+      #voteScreen h2 { font-size:1.4em; margin:0 0 2px; }
+      #voteScreen .vote-round-label { font-size:0.9em; margin-bottom:4px; }
+      #voteScreen .vote-timer {
+        width:min(100%,420px); margin:0 auto 5px; padding:3px 10px;
+      }
+      #voteScreen .advice-card { margin:0 auto 6px; padding:6px 10px; border-radius:10px; }
+      #voteScreen .advice-card .advice-label { display:inline; margin:0 6px 0 0; font-size:0.78em; }
+      #voteScreen .advice-card .advice-text { display:inline; font-size:0.76em; line-height:1.25; }
+      #voteScreen .protection-options { margin:0 !important; }
+      #voteScreen .protection-card { padding:6px; }
+      #voteScreen .protection-card .card-icon { font-size:1.55em; margin-bottom:0; }
+      #voteScreen .protection-card h3 { font-size:0.9em; margin:1px 0 3px; }
+      #voteScreen .protection-card p { margin:3px 0; font-size:0.72em; line-height:1.2; }
+      #voteScreen .protection-card .card-fact { font-size:0.64em; line-height:1.2; }
+      #voteScreen .vote-error { min-height:0.6em; margin-top:2px; }
+      #chatToggleBtn { height:42px; bottom:8px; right:12px; }
+    }
+    @keyframes facPulse { 0%,100%{opacity:0.3;} 50%{opacity:1;} }
+  </style>
+</head>
+<body>
+
+  <!-- Persistent once known: this student's secret role, shown across every screen -->
+  <div id="myRoleBanner">
+    <span class="role-icon" id="myRoleIcon">🎭</span><span class="role-name" id="myRoleName"></span>
+    <div class="role-goal">🎯 Goal: <span id="myRoleGoal"></span></div>
+  </div>
+
+  <!-- Step 0: research consent, the first gate, before anything else is
+       shown or collected. Nothing (join, pre-survey, room membership,
+       logging) happens until "Agree" is tapped. -->
+  <div id="consentScreen" class="player-setup" style="max-width:460px;text-align:left;">
+    <h2 style="text-align:center;color:var(--white);text-shadow:none;">📋 Before We Start</h2>
+    <div id="consentText" style="white-space:pre-line;font-size:0.85em;color:var(--on-dark-soft);line-height:1.6;max-height:48vh;overflow-y:auto;border:1px solid var(--panel-border);border-radius:10px;padding:12px 14px;margin-bottom:14px;background:var(--track);"></div>
+    <button class="button" id="consentAgreeBtn" style="width:100%;margin-bottom:8px;" onclick="consentAgree()">✓ Agree</button>
+    <button class="button secondary" id="consentDeclineBtn" style="width:100%;" onclick="consentDecline()">Do not agree</button>
+  </div>
+
+  <!-- Shown after "Do not agree", a dead end, nothing is logged. -->
+  <div id="consentDeclinedScreen" class="player-setup" style="max-width:380px;display:none;text-align:center;">
+    <div style="font-size:2.4em;margin-bottom:10px;">👋</div>
+    <p style="color:var(--on-dark-soft);font-size:0.95em;">Thanks, you can close this page.</p>
+  </div>
+
+  <!-- Step 1: join a room -->
+  <div id="joinScreen" class="player-setup vote-luxe" style="max-width:380px;display:none;">
+    <h2>🌊 Flood Busters!</h2>
+    <p style="text-align:center;color:var(--on-dark-mut);margin:-8px 0 16px;font-size:0.9em;">Enter the room code from the big screen</p>
+    <input id="roomCodeInput" placeholder="4-digit room code" inputmode="numeric" maxlength="4"
+      style="font-family:'Nunito',sans-serif;font-size:1.2em;text-align:center;letter-spacing:4px;width:100%;margin-bottom:12px;">
+    <button class="button" style="width:100%;" onclick="joinRoom()">Find my room</button>
+    <div id="joinError" class="vote-error"></div>
+
+    <!-- Shown once the room code is confirmed: each student enters their own info -->
+    <form id="joinDetailsForm" style="display:none;margin-top:14px;" onsubmit="return submitJoin(event);">
+      <input id="myNameInput" placeholder="🦸 Your name" required
+        style="font-family:'Nunito',sans-serif;font-size:1em;width:100%;margin-bottom:6px;">
+      <p id="nameHintText" style="font-size:0.78em;color:var(--on-dark-mut);margin:0 0 10px;text-align:center;"></p>
+      <select id="myRole" class="edu-select" style="width:100%;margin-bottom:10px;" required>
+        <option value="" disabled selected>🎓 Student level…</option>
+        <option value="K-12 student">K-12 student</option>
+        <option value="Undergraduate student">Undergraduate student</option>
+        <option value="Graduate student">Graduate student</option>
+      </select>
+      <button type="submit" class="button" style="width:100%;">Join room</button>
+      <div id="joinDetailsError" class="vote-error"></div>
+    </form>
+  </div>
+
+  <!-- Step 1b: pre-survey, shown once right after joining, before the game starts -->
+  <div id="preSurveyScreen" class="player-setup" style="max-width:460px;display:none;">
+    <h2>📋 Quick Check-in</h2>
+    <p style="text-align:center;color:var(--on-dark-soft);font-size:0.85em;margin-top:-6px;">Before we start, 6 quick questions about flooding and your community. For research purposes only.</p>
+    <div id="preLikertContainer"></div>
+    <button class="button" style="width:100%;margin-top:10px;" onclick="submitPreSurveyForm()">Continue</button>
+    <div id="preSurveyError" class="vote-error"></div>
+  </div>
+
+  <!-- Step 2: cast a vote -->
+  <div id="voteScreen" class="player-setup vote-luxe" style="max-width:420px;display:none;">
+    <h2>🗳️ Your Vote</h2>
+    <div class="vote-round-label" id="voteRoundLabel">Round 1/4</div>
+    <div class="vote-timer" id="voteTimerWrap">
+      <span>Time left to vote</span>
+      <strong id="voteTimer">03:00</strong>
+    </div>
+    <div class="advice-card" id="adviceCard" style="display:none;">
+      <div class="advice-label">🔬 Science Advisor</div>
+      <div class="advice-text" id="adviceText"></div>
+    </div>
+    <div class="protection-options" style="display:grid;gap:12px;">
+      <div class="protection-card pc-sandbags" onclick="submitVote('sandbags')">
+        <div class="card-icon">🪣</div>
+        <h3>Sandbags</h3>
+        <p>Cost: <strong id="voteSbCost" style="color:var(--teal);">$8</strong> &nbsp;|&nbsp; Protects: <strong id="voteSbProt" style="color:var(--emerald);">$10</strong></p>
+        <p class="card-fact">Fast, temporary protection, works for this round only.</p>
+      </div>
+      <div class="protection-card pc-trees" onclick="submitVote('trees')">
+        <div class="card-icon">🌳</div>
+        <h3>Trees &amp; Parks</h3>
+        <p>Cost: <strong id="voteTrCost" style="color:var(--emerald);">$14</strong> &nbsp;|&nbsp; Protects: <strong id="voteTreeProt" style="color:var(--emerald);">$6</strong> <span style="font-size:0.75em;color:var(--emerald);">↑ grows each round, persistent</span></p>
+        <p class="card-fact">Nature-based. Also boosts community satisfaction.</p>
+      </div>
+      <div class="protection-card pc-wall" onclick="submitVote('wall')">
+        <div class="card-icon">🧱</div>
+        <h3>Flood Wall</h3>
+        <p>Cost: <strong id="voteWallCost" style="color:var(--sapphire);">$24</strong> &nbsp;|&nbsp; Protects: <strong id="voteWallProt" style="color:var(--emerald);">$16</strong> <span style="font-size:0.75em;color:var(--sapphire);">persistent</span></p>
+        <p class="card-fact">Matches coastal storms best. Lowers satisfaction and needs upkeep.</p>
+      </div>
+      <div class="protection-card pc-hold" onclick="submitVote('hold')">
+        <div class="card-icon">🤲</div>
+        <h3 id="voteHoldCardTitle">No New Investment</h3>
+        <p>Cost: <strong style="color:var(--on-dark-mut);">$0</strong> &nbsp;|&nbsp; Protects: <strong style="color:var(--emerald);">$0</strong></p>
+        <p class="card-fact" id="voteHoldCardFact"></p>
+      </div>
+    </div>
+    <div id="voteError" class="vote-error"></div>
+  </div>
+
+  <!-- Step 3: waiting / voted / game over -->
+  <div id="waitScreen" class="player-setup vote-luxe" style="max-width:380px;display:none;text-align:center;">
+    <div style="font-size:3em;">⏳</div>
+    <p class="vote-status-msg" id="waitMessage">Waiting for the round to start…</p>
+  </div>
+
+  <!-- Step 4: reflection survey, after round 4 -->
+  <div id="surveyScreen" class="player-setup" style="max-width:460px;display:none;">
+    <h2>📝 Reflection</h2>
+    <p style="text-align:center;color:var(--on-dark-soft);font-size:0.85em;margin-top:-6px;">First, the same 6 questions from before the game, then 5 quick questions about your experience. For research purposes only.</p>
+    <div id="postLikertContainer"></div>
+    <div id="surveyQuestionsContainer"></div>
+    <button class="button" style="width:100%;margin-top:10px;" onclick="submitSurvey()">Submit</button>
+    <div id="surveyError" class="vote-error"></div>
+  </div>
+
+  <!-- Step 3b: just-in-time microcopy + one comprehension check, shown once
+       per concept, right before the next vote, never gates progress. -->
+  <div id="microcopyScreen" class="player-setup vote-legacy" style="max-width:420px;display:none;text-align:center;">
+    <p id="microcopyText" style="font-family:'Nunito',sans-serif;font-weight:700;color:#322D29;font-size:1em;line-height:1.5;display:inline;"></p>
+    <button type="button" id="microcopyChip" class="term-chip" onclick="toggleTermDefinition()">?</button>
+    <p id="microcopyDefinition" style="display:none;font-family:'Nunito',sans-serif;font-size:0.82em;color:#6E6257;background:#EFE9E1;border-radius:8px;padding:8px 10px;margin-top:8px;text-align:left;"></p>
+    <div id="microcopyCompCard" style="text-align:left;margin-top:14px;">
+      <p id="microcopyCompQuestion" style="font-family:'Nunito',sans-serif;font-weight:700;color:#322D29;font-size:0.9em;margin-bottom:8px;"></p>
+      <div id="microcopyCompOptions"></div>
+    </div>
+    <button class="button" style="width:100%;margin-top:14px;" onclick="dismissMicrocopy()">Continue</button>
+  </div>
+
+  <!-- ── FLOATING CHAT BUTTON (classroom mode: same "Flood Busters AI"
+       assistant as the host, but on each student's own device) ── -->
+  <button id="chatToggleBtn" onclick="chatToggle()">
+    <div id="chatToggleDot"></div>
+    <span id="chatToggleLabel">Flood Busters AI</span>
+  </button>
+
+  <div id="chatWindow">
+    <div id="chatHeader">
+      <div id="chatHeaderIcon">🤖</div>
+      <div id="chatHeaderText">
+        <div id="chatHeaderTitle">Flood Busters AI</div>
+        <div id="chatHeaderSub"><span id="chatStatusDot"></span> Ask anything, rules, science, strategy</div>
+      </div>
+      <button id="chatCloseBtn" onclick="chatToggle()">✕</button>
+    </div>
+
+    <div id="chatMessages">
+      <div class="chat-msg bot">👋 Hi! Ask me about game rules, flood science, resilience concepts, or your team's strategy!</div>
+    </div>
+    <div id="chatChips">
+      <button class="chat-chip" onclick="agentAsk('What is compound flooding?')">⚡ Compound flooding?</button>
+      <button class="chat-chip" onclick="agentAsk('What is a nature based solution?')">🌳 Nature-based?</button>
+      <button class="chat-chip" onclick="agentAsk('Which protection is best value?')">🛡️ Best value?</button>
+      <button class="chat-chip" onclick="agentAsk('How does sea level rise affect us?')">🌊 SLR impact?</button>
+      <button class="chat-chip" onclick="agentAsk('Explain the game rules')">📖 Game rules?</button>
+      <button class="chat-chip" onclick="agentAsk('Should we pay maintenance or skip?')">🔧 Maintenance?</button>
+      <button class="chat-chip" onclick="agentAsk('What does resilience mean?')">🛡️ What is resilience?</button>
+    </div>
+    <div id="chatInputRow">
+      <input id="chatInput" type="text" placeholder="Ask about floods, rules, strategy…"
+             onkeydown="if(event.key==='Enter')agentSend()">
+      <button id="chatSendBtn" onclick="agentSend()">➤</button>
+    </div>
+  </div>
+
+  <!-- Shared config/engine, same source of truth as index.html, see
+       js/game-config.js. Loaded before strings.js/vote.js since both
+       depend on it. -->
+  <script src="js/game-config.js"></script>
+  <script src="js/game-engine.js"></script>
+  <script src="js/strings.js"></script>
+  <script src="js/vote.js"></script>
+  <script>
+    // "No New Investment" card copy comes from STRINGS.hold (js/strings.js),
+    // mirroring index.html's host-side card.
+    document.getElementById('voteHoldCardTitle').textContent = STRINGS.hold.cardTitle;
+    document.getElementById('voteHoldCardFact').textContent = STRINGS.hold.cardFact;
+    // Cost/protection numbers on the other three cards come from
+    // GAME_CONFIG (js/game-config.js), mirroring index.html's host-side
+    // cards, single source of truth for prices (spec §4).
+    (function populateCardValuesFromConfig() {
+      const a = GAME_CONFIG.adaptations;
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      set('voteSbCost', '$' + a.sandbags.cost);
+      set('voteSbProt', '$' + a.sandbags.baseProtection);
+      set('voteTrCost', '$' + a.trees.cost);
+      set('voteWallCost', '$' + a.wall.cost);
+      set('voteWallProt', '$' + a.wall.baseProtection);
+    })();
+  </script>
+</body>
+</html>

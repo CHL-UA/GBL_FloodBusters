@@ -1,124 +1,172 @@
-# Flood Busters
+# 🌊 Flood Busters! Save Splashville!
 
-**Flood Busters** is a browser-based serious game for learning about compound coastal flooding, climate adaptation, and stakeholder decision-making.
+**Flood Busters! Save Splashville!** is an interactive, browser-based educational game about compound coastal flooding, climate adaptation, and community decision-making.
 
-This repository accompanies the SoftwareX Original Software Publication:
+Over four rounds, a team manages the fictional coastal city of Splashville. Players review an uncertain forecast, discuss priorities, and vote for one of four actions:
 
-> **Flood Busters: An Agent-guided serious game for compound coastal flooding and climate-adaptation decisions**
+- **Sandbags**
+- **Trees & Parks**
+- **Flood Wall**
+- **No New Investment**
 
-Players manage the fictional coastal city of **Splashville** over four rounds. They review uncertain forecasts, discuss adaptation options, make collective decisions, and respond to coastal, rainfall, and river flood hazards.
+The Hazard Officer then rolls two hazard dice. Hazards represent three flood drivers:
 
-All numerical outcomes are calculated by a deterministic game engine. Optional LLM-assisted features provide contextual guidance, question answering, and post-game support without modifying the game calculations.
+- **Coastal:** storm surge and high tide
+- **Rainfall:** heavy rain, light rain, and thunderstorms
+- **River:** river overflow
 
-## Key Features
+Hazards from different drivers create **compound flooding** and increase the total threat. Adaptation performance depends on the flood driver, available budget, maintenance needs, and prior investments, so no single strategy is best in every round.
 
-- Four-round collaborative gameplay
+All costs are simplified **educational game-budget units**, not real infrastructure prices.
+
+---
+
+## ✨ Key Features
+
+- Four-round collaborative decision-making game
 - Coastal, rainfall, and river flood drivers
-- Compound flooding from multiple hazard drivers
-- Multiple adaptation strategies and stakeholder roles
-- Sea-level-rise and maintenance decisions
-- Single-device and synchronized classroom modes
-- LLM-assisted Science Advisor and chat support
-- Post-game and classroom-response summaries
-- Deterministic fallback guidance
-- Structured session logging
+- Compound-flood events involving different drivers
+- Temporary, nature-based, structural, and no-investment choices
+- Sea-level-rise and Flood Wall maintenance decisions
+- Recurring small-flood disruptions that accumulate over time
+- Private stakeholder roles with different priorities
+- AI-assisted Science Advisor and chat support with built-in fallback guidance
+- Short educational questions that reinforce core concepts
+- Multi-device and shared-device classroom formats
+- Visual round results and a final City Report Card
 
-## Software Architecture
+---
 
-Flood Busters consists of a browser client and backend services.
+## 🎮 Classroom Play
 
-The **browser client** provides the user interface, stakeholder interaction, adaptation decisions, hazard generation, deterministic game logic, and visual feedback.
+### Multi-device mode
 
-The **backend services**, implemented with Google Apps Script, support classroom synchronization, session logging, Google Sheets integration, and optional LLM communication.
+One shared host screen runs the simulation, and up to four players join using phones, tablets, or laptops. The host displays a QR code and room code. Each player privately views a stakeholder role, receives guidance, and submits one vote per round.
 
-The LLM-assisted components include:
+### Shared-device mode
 
-- **Science Advisor** — provides role-aware guidance based on the current game state;
-- **Chat Assistant** — answers questions about game rules, flood concepts, and adaptation strategies; and
-- **Post-game and Survey Analysis** — summarizes decisions, outcomes, and classroom responses.
+Players take turns using one device when individual devices are unavailable. The facilitator should keep stakeholder roles private while each player views their assigned role.
 
-LLM outputs do not control or modify numerical game outcomes.
+### Host steps
 
-## Access and Use
+1. Open `index.html`.
+2. Enable Classroom Mode for multi-device play, or continue in shared-device mode.
+3. Create the room and display the QR code or room code.
+4. Start the game after players join.
+5. Review the forecast and allow discussion and voting.
+6. Roll both hazard dice and discuss the results.
+7. Continue through four rounds and review the City Report Card.
 
-Flood Busters runs directly in a modern web browser and does **not** require installation, compilation, or local software setup.
+### Player steps
 
-### Single-Device Mode
+1. Scan the QR code or open `vote.html` and enter the room code.
+2. Read the brief introduction to the Flood Busters team and activity.
+3. Enter a unique, non-identifying nickname and select a student level.
+4. Complete the short educational questions.
+5. Review the private stakeholder role and Science Advisor guidance.
+6. Discuss and vote during each round.
+7. Complete the final educational and reflection questions.
 
-Single-device mode runs entirely in the browser and can be used for demonstrations, outreach, or small-group activities.
+Participation in the activity and educational questions is voluntary.
 
-### Classroom Mode
+---
 
-Classroom mode supports synchronized multi-device gameplay. A facilitator creates a room, and players join using a room code or QR code.
+## 📚 Learning Objectives
 
-Classroom synchronization requires an internet connection.
+By the end of the activity, students should be able to:
 
-## Technology
+1. Distinguish coastal, rainfall, and river flood drivers.
+2. Explain how different flood drivers can interact to create compound flooding.
+3. Interpret an uncertain forecast and make a risk-based decision.
+4. Compare temporary, nature-based, and structural adaptations.
+5. Explain why adaptation effectiveness depends on the hazard that occurs.
+6. Consider budget, maintenance, long-term value, and community priorities.
+7. Explain how sea-level rise increases future coastal flood threat.
+8. Describe how repeated small flood impacts can accumulate over time.
 
-- HTML5
-- CSS3
-- JavaScript
-- Google Apps Script
-- Google Sheets
-- External LLM API
-- Git
+---
 
-## Repository Structure
+## 🚀 Getting Started
+
+The front end requires no build step.
+
+1. Publish the project folder through a web host such as GitHub Pages.
+2. Confirm that both `index.html` and `vote.html` load from a public web address.
+3. Deploy `Code.gs` as a Google Apps Script web app for room coordination and optional AI features.
+4. Add the deployed web-app URL to `GOOGLE_SCRIPT_URL` in both `js/app.js` and `js/vote.js`.
+5. For live AI guidance, add a Google AI Studio API key as `GEMINI_API_KEY` in Apps Script properties. The default model is `gemini-3.5-flash-lite`; a Gemini/Google AI subscription by itself does not authenticate API requests. Anthropic remains an optional fallback.
+
+Multi-device play will not work when the files are opened only from a local computer.
+
+### Classroom reports and publication charts
+
+Classroom Mode asks the host for a classroom ID and group name. Every group in the same class should use the same classroom ID and a different group name. All raw data remains in the configured spreadsheet.
+
+After deploying the updated `Code.gs`, run `refreshAllClassroomReports` once from the Apps Script editor and approve the requested Sheets, Docs, and Drive permissions. The script then maintains:
+
+- `classroom_analysis`: one reproducible group-level summary row per game session;
+- `publication_charts`: pre/post learning, strategy-choice, consensus/damage, and outcome figures; and
+- `classroom_reports`: an index of one compact Google Docs report per classroom.
+
+Each classroom document is updated as groups finish. To place the documents in a specific Drive folder, set the optional Script Property `CLASSROOM_REPORT_FOLDER_ID` to that folder's ID. To email the updated report after each group finishes, set the optional Script Property `CLASSROOM_REPORT_EMAIL` to the instructor or research-team email address. Player nicknames are not included in the generated classroom document or email.
+
+### Main files
 
 ```text
-.
-├── index.html
-├── vote.html
-├── Code.gs
-├── css/
-├── js/
-├── README.md
-├── LICENSE
-└── CITATION.cff
+index.html                 Host/shared-screen interface
+vote.html                  Player-device interface
+Code.gs                    Google Apps Script backend
+css/style.css              Styling and responsive layout
+js/game-config.js          Game settings and balance values
+js/game-engine.js          Scoring and protection calculations
+js/app.js                  Host-side game logic
+js/vote.js                 Player joining, questions, and voting
+js/strings.js              Shared educational language
 ```
 
+---
 
-## Reproducibility
+## 🏫 Classroom and Privacy Note
 
-The game calculations are implemented independently of the LLM-assisted components. This separation allows the numerical game outcomes to remain reproducible even when LLM-generated text varies.
+Students see a brief introduction identifying the Flood Busters team and explaining the purpose of the educational activity. This is an information screen, not a consent gate.
 
-For research use, cite the tagged software release corresponding to the version used in the study.
+The questions are classroom learning activities rather than research surveys. Students may use non-identifying nicknames, and the Flood Busters team does not collect or retain participant nicknames or responses through this classroom version. The activity does not request personal or sensitive information.
 
-## Citation
+---
 
-If you use Flood Busters in research, teaching, or related work, please cite the software repository and the associated manuscript.
+## ⚠️ Educational Disclaimer
 
-**Associated manuscript**
+Flood Busters is intended for classroom instruction, science communication, and educational demonstration. It uses a fictional city and simplified representations of flood hazards, adaptation performance, costs, and community impacts.
 
-Maghsoodifar, F., Moftakhari, H., Lewis, M., Lakin, J. M., Elliott, E., Miller-Way, T., & Dixon, A.  
-*Flood Busters: An Agent-guided serious game for compound coastal flooding and climate-adaptation decisions.*  
-Manuscript submitted to **SoftwareX**.
+The game is not a forecasting system, engineering-design tool, emergency-management platform, or substitute for professional guidance. Game results should not be interpreted as predictions or estimates for real communities or infrastructure projects.
 
-The final citation and DOI will be added after publication.
+AI-generated guidance may occasionally be incomplete or incorrect. The deterministic game engine, not the AI, calculates game outcomes. For real hazards and emergency procedures, users should rely on instructors and authoritative sources.
 
+When the Gemini API free tier is used, Google may use API content to improve its products. Advisor and chat requests include typed student text and current game context. Students should not enter names or sensitive information, and instructors should confirm that this use fits the study protocol.
 
-## License
+---
 
-Flood Busters is released under the **MIT License**.
+## 👥 Research and Development Team
 
-See [`LICENSE`](LICENSE) for details.
+**Faezeh Maghsoodifar¹∗, Hamed Moftakhari¹∗, Michael Lewis¹, Joni M. Lakin², Emily Elliott³, Tina Miller-Way⁴, and Angie Dixon⁴**
 
-## Authors
+¹ Department of Civil, Construction and Environmental Engineering, The University of Alabama, Tuscaloosa, Alabama, USA  
+² Department of Educational Studies in Psychology, Research Methodology and Counseling, College of Education, The University of Alabama, Tuscaloosa, Alabama, USA  
+³ Department of Geography, The University of Alabama, Tuscaloosa, Alabama, USA  
+⁴ Dauphin Island Sea Lab, Dauphin Island, Alabama, USA
 
-- Faezeh Maghsoodifar
-- Hamed Moftakhari
-- Michael Lewis
-- Joni M. Lakin
-- Emily Elliott
-- Tina Miller-Way
-- Angie Dixon
+∗ Corresponding authors.
 
-## Contact
+---
 
-**Faezeh Maghsoodifar**  fmaghsoodifar@crimson.ua.edu
+## 🙏 Funding Acknowledgment
 
-**Hamed Moftakhari**  hmoftakhari@ua.edu
+Flood Busters was developed as part of an NSF CAREER-supported project, Award **2238000**, to advance flood-risk education and climate-resilience literacy.
 
-## Funding
+Any opinions, findings, conclusions, or recommendations are those of the project team and do not necessarily reflect the views of the National Science Foundation.
 
-Development of Flood Busters was supported by NSF CAREER Award **2238000** to Hamed Moftakhari.
+---
+
+## 📄 License
+
+The software license will be finalized before public release. The QR-code generator in `js/qrcode-lib.js` is © Kazuhiko Arase and is used under the MIT License.

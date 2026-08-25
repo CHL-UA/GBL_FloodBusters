@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🌊 Flood Busters! Save Splashville!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <meta name="theme-color" content="#0A2233">
+  <meta name="color-scheme" content="dark">
+  <style>
+    /* Likert item styling for the pass-the-device pre/post research survey,
+       mirrors vote.html's own copy of these same rules, except the question
+       text color: vote.html uses these on a light card background, but this
+       page's pre/post-survey screens use the same dark navy gradient as the
+       existing post-game survey screen, so the question text needs to be
+       light instead of dark to stay readable. */
+    .likert-row { display:flex; gap:4px; flex-wrap:wrap; }
+    .likert-btn { flex:1 1 18%; min-width:58px; padding:8px 3px; border-radius:10px; border:2px solid #90caf9; background:white; font-family:'Nunito',sans-serif; font-size:0.68em; font-weight:700; color:#1565c0; cursor:pointer; text-align:center; }
+    .likert-btn.selected { background:#1565c0; color:white; border-color:#0d47a1; }
+    .likert-skip-btn { display:block; margin:6px auto 0; padding:4px 10px; border-radius:10px; border:1.5px dashed rgba(255,255,255,0.35); background:none; font-family:'Nunito',sans-serif; font-size:0.68em; font-weight:700; color:rgba(255,255,255,0.55); cursor:pointer; }
+    .likert-skip-btn.selected { background:rgba(255,255,255,0.15); color:#fff; border-style:solid; }
+    .likert-item { margin-bottom:16px; }
+    .likert-item p { font-family:'Nunito',sans-serif; font-weight:700; color:#fff; font-size:0.86em; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Research consent, single-device (pass-the-device) mode only. Shown
+       AFTER the roster is entered and "Launch Mission!" is clicked, not
+       before, see the playerForm submit handler in js/app.js. Nothing
+       (room creation, join, logging) happens until "Agree". Classroom mode
+       skips this screen entirely: each student consents individually on
+       their own device via vote.html's own consent screen instead. -->
+  <div id="consentScreen" class="player-setup" style="max-width:700px;text-align:left;display:none;">
+    <h2 style="text-align:center;color:var(--white);text-shadow:none;">📋 Before We Start</h2>
+    <div id="consentText" style="white-space:pre-line;font-size:0.85em;color:var(--on-dark-soft);line-height:1.6;max-height:48vh;overflow-y:auto;border:1px solid var(--panel-border);border-radius:10px;padding:12px 14px;margin-bottom:14px;background:var(--track);"></div>
+    <button class="button" id="consentAgreeBtn" style="width:100%;margin-bottom:8px;" onclick="consentAgree()">✓ Agree</button>
+    <button class="button secondary" id="consentDeclineBtn" style="width:100%;" onclick="consentDecline()">Do not agree</button>
+  </div>
+
+  <!-- Shown after "Do not agree", a dead end, nothing is logged or created. -->
+  <div id="consentDeclinedScreen" class="player-setup" style="max-width:380px;display:none;text-align:center;">
+    <div style="font-size:2.4em;margin-bottom:10px;">👋</div>
+    <p style="color:var(--on-dark-soft);font-size:0.95em;">Thanks, the game won't start, and no data has been collected.</p>
+  </div>
+
+  <!-- Player Setup, shown first now (see consentScreen above). -->
+  <div id="playerSetup" class="player-setup" style="max-width:700px;">
+    <div class="setup-mascot">
+      <div class="mascot-body">🦆</div>
+      <div class="mascot-speech" id="setupSpeech">🌊 Help! Coastal City is flooding! We need heroes!</div>
+    </div>
+    <h2>🌊 Flood Busters!</h2>
+    <p style="text-align:center;color:var(--on-dark-soft);margin:-8px 0 16px;font-size:0.9em;">Assemble your crew to save the city!</p>
+    <form id="playerForm">
+      <button type="button" id="classroomModeToggleBtn" class="button" style="margin-top:0;margin-bottom:12px;padding:8px 12px;" data-active="false" onclick="toggleClassroomMode()">📱 Enable Classroom Mode</button>
+      <p id="classroomModeNote" style="display:none;background:var(--track);border:1px solid var(--panel-border);border-radius:8px;padding:10px 14px;font-size:0.85em;color:var(--on-dark-soft);margin-bottom:12px;">
+        You won't need to enter player names here, each student will type their own name, education, and role on their own device after you create the room.
+      </p>
+      <div id="classroomReportingFields" style="display:none;background:var(--track);border:1px solid var(--panel-border);border-radius:10px;padding:12px 14px;margin-bottom:12px;">
+        <p style="margin:0 0 8px;color:var(--white);font-size:0.85em;font-weight:700;">Classroom reporting</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">
+          <input id="classroomIdInput" maxlength="80" placeholder="🏫 Classroom ID or name" aria-label="Classroom ID or name">
+          <input id="classroomGroupInput" maxlength="80" placeholder="👥 Group name or number" aria-label="Group name or number">
+        </div>
+        <p style="margin:8px 0 0;color:var(--on-dark-dim);font-size:0.74em;">Every group in the same class should enter the same classroom ID and a different group name.</p>
+      </div>
+      <div id="classicPlayerRows">
+      <p style="font-size:0.78em;color:var(--on-dark-dim);margin:-4px 0 10px;font-family:'Nunito',sans-serif;">You can use a nickname, you don't have to use your real name. We won't store or use your real name.</p>
+      <div class="player-input-row">
+        <input id="player1" placeholder="🦸 Hero 1 name" required>
+        <select id="role1" class="edu-select">
+          <option value="" disabled selected>🎓 Student level…</option>
+          <option value="K-12 student">K-12 student</option>
+          <option value="Undergraduate student">Undergraduate student</option>
+          <option value="Graduate student">Graduate student</option>
+        </select>
+      </div>
+      <div class="player-input-row">
+        <input id="player2" placeholder="🦸 Hero 2 name">
+        <select id="role2" class="edu-select">
+          <option value="" disabled selected>🎓 Student level…</option>
+          <option value="K-12 student">K-12 student</option>
+          <option value="Undergraduate student">Undergraduate student</option>
+          <option value="Graduate student">Graduate student</option>
+        </select>
+      </div>
+      <div class="player-input-row">
+        <input id="player3" placeholder="🦸 Hero 3 name">
+        <select id="role3" class="edu-select">
+          <option value="" disabled selected>🎓 Student level…</option>
+          <option value="K-12 student">K-12 student</option>
+          <option value="Undergraduate student">Undergraduate student</option>
+          <option value="Graduate student">Graduate student</option>
+        </select>
+      </div>
+      <div class="player-input-row">
+        <input id="player4" placeholder="🦸 Hero 4 name">
+        <select id="role4" class="edu-select">
+          <option value="" disabled selected>🎓 Student level…</option>
+          <option value="K-12 student">K-12 student</option>
+          <option value="Undergraduate student">Undergraduate student</option>
+          <option value="Graduate student">Graduate student</option>
+        </select>
+      </div>
+      </div>
+      <button type="submit" class="button" id="playerFormSubmitBtn">🚀 Launch Mission!</button>
+    </form>
+    <div class="rain-container" id="rainContainer"></div>
+  </div>
+
+  <!-- Classroom Mode: lobby popup, shown from room creation until the host starts the game -->
+  <div id="classroomJoinModal" class="modal" style="z-index:1700;">
+    <div class="modal-content classroom-lobby-luxe" style="max-width:420px;text-align:center;">
+      <h2>📱 Classroom Mode</h2>
+      <p id="classroomReportIdentity" style="color:var(--on-dark-soft);font-size:0.82em;margin:-6px 0 6px;"></p>
+      <p style="color:var(--on-dark-soft);font-size:0.9em;margin-top:-6px;">Students: scan this code, or go to the link below and enter the room code. Each student types their own name.</p>
+      <div id="classroomQrCode" style="display:flex;justify-content:center;margin:14px 0;background:#FFFFFF;"></div>
+      <div style="background:var(--track);border:1px solid var(--panel-border);border-radius:12px;padding:10px 14px;margin-bottom:10px;">
+        <div style="font-size:0.78em;color:var(--on-dark-soft);">Room code</div>
+        <div id="classroomRoomCodeDisplay" style="font-family:'Fredoka One',cursive;font-size:1.8em;color:var(--white);letter-spacing:4px;">----</div>
+      </div>
+      <p style="font-size:0.78em;color:var(--on-dark-soft);word-break:break-all;">Or visit: <span id="classroomVoteUrl"></span></p>
+      <div style="text-align:left;margin:14px 0;">
+        <p style="font-size:0.85em;color:var(--white);margin-bottom:6px;">Players joined (<span id="classroomLobbyCount">0</span>/4):</p>
+        <div id="classroomLobbyList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <button class="button" id="classroomStartGameBtn" disabled onclick="classroomStartGameFromLobby()">▶ Start Game</button>
+    </div>
+  </div>
+
+
+
+  <!-- Game -->
+  <div id="gameContainer" class="game-container">
+    <div id="cityBanner" style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+      <h1 style="margin:0;font-family:'Fredoka One',cursive;font-size:1.5em;">🌊 <span id="cityNameTitle">Coastal City</span></h1>
+      <span id="cityTypeBadge" style="background:var(--chip);color:var(--on-dark);border:1px solid var(--chip-border);border-radius:12px;padding:3px 12px;font-size:0.78em;font-weight:700;">🌊 Coastal City</span>
+    </div>
+    
+
+    <!-- CROSS-SECTION PANEL -->
+    <div id="crossSection">
+      <svg id="csSvg" viewBox="0 0 960 250" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:auto;">
+        <defs>
+          <linearGradient id="skyGradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#BFE4F2"/><stop offset="100%" stop-color="#E9F6FA"/></linearGradient>
+          <linearGradient id="seaGradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#43B6D4"/><stop offset="100%" stop-color="#1E7FA0"/></linearGradient>
+          <linearGradient id="riverGradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5FBFDD"/><stop offset="100%" stop-color="#2A8FB0"/></linearGradient>
+          <linearGradient id="floodGradA" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1565c0" stop-opacity="0.0"/><stop offset="60%" stop-color="#1565c0" stop-opacity="0.42"/><stop offset="100%" stop-color="#0a2a7a" stop-opacity="0.72"/></linearGradient>
+          <radialGradient id="stormCloudGrad" cx="50%" cy="35%" r="60%"><stop offset="0%" stop-color="#9ab5c8"/><stop offset="100%" stop-color="#607080"/></radialGradient>
+          <radialGradient id="sunGlowGrad" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ffe57f"/><stop offset="100%" stop-color="#ffa000" stop-opacity="0"/></radialGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <clipPath id="csClipA"><rect width="960" height="250"/></clipPath>
+        </defs>
+        <g clip-path="url(#csClipA)">
+          <rect id="csSkyBg" width="960" height="250" fill="url(#skyGradA)"/>
+          <g id="csSun"><circle cx="828" cy="60" r="34" fill="url(#sunGlowGrad)" opacity="0.6"/><circle cx="828" cy="60" r="21" fill="#FFD64F"/></g>
+          <ellipse cx="250" cy="46" rx="30" ry="12" fill="#fff" opacity=".85"/><ellipse cx="278" cy="40" rx="20" ry="11" fill="#fff" opacity=".8"/>
+
+          <g id="csCoastalCloud" opacity="0" style="transition:opacity 0.7s ease">
+            <ellipse cx="110" cy="45" rx="50" ry="22" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="78" cy="53" rx="34" ry="18" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="148" cy="50" rx="36" ry="19" fill="url(#stormCloudGrad)"/>
+            <g id="csCoastalWaves" stroke="#2060a0" stroke-width="2" fill="none" stroke-linecap="round" opacity="0">
+              <path d="M 30 78 Q 45 72 60 78 Q 75 84 90 78"/><path d="M 40 86 Q 58 80 76 86 Q 92 92 108 86"/>
+            </g>
+          </g>
+          <g id="csMidCloud" opacity="0" style="transition:opacity 0.7s ease">
+            <ellipse cx="450" cy="32" rx="68" ry="26" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="392" cy="42" rx="44" ry="20" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="508" cy="40" rx="48" ry="22" fill="url(#stormCloudGrad)"/>
+            <g id="csMidRain" opacity="0">
+              <line x1="410" y1="60" x2="396" y2="84" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="425" y1="62" x2="410" y2="88" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="442" y1="60" x2="426" y2="89" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="458" y1="61" x2="442" y2="90" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="475" y1="60" x2="460" y2="88" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="492" y1="59" x2="478" y2="86" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="510" y1="58" x2="496" y2="84" stroke="#6090b8" stroke-width="1.5"/>
+            </g>
+            <polyline id="csLightningBolt" points="460,54 448,72 458,72 442,94" stroke="#fff176" stroke-width="2.5" fill="none" opacity="0" filter="url(#glow)"/>
+          </g>
+          <g id="csUplandCloud" opacity="0" style="transition:opacity 0.7s ease">
+            <ellipse cx="800" cy="40" rx="55" ry="22" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="758" cy="49" rx="36" ry="18" fill="url(#stormCloudGrad)"/>
+            <ellipse cx="840" cy="46" rx="40" ry="20" fill="url(#stormCloudGrad)"/>
+            <g id="csUplandRain" opacity="0">
+              <line x1="762" y1="65" x2="750" y2="89" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="778" y1="67" x2="765" y2="93" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="794" y1="65" x2="780" y2="93" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="810" y1="65" x2="796" y2="92" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="826" y1="64" x2="813" y2="90" stroke="#6090b8" stroke-width="1.5"/>
+              <line x1="842" y1="63" x2="830" y2="87" stroke="#6090b8" stroke-width="1.5"/>
+            </g>
+          </g>
+          <g id="csCompoundArrow" opacity="0" style="transition:opacity 0.5s">
+            <path d="M 175 95 Q 240 70 300 92" stroke="#ff6d00" stroke-width="2.5" fill="none" stroke-dasharray="8,5" stroke-linecap="round"/>
+            <polygon points="296,86 308,92 296,99" fill="#ff6d00"/>
+            <path d="M 650 100 Q 715 75 760 96" stroke="#ff6d00" stroke-width="2.5" fill="none" stroke-dasharray="8,5" stroke-linecap="round"/>
+            <polygon points="756,90 768,96 756,103" fill="#ff6d00"/>
+          </g>
+
+          <!-- Sea sits behind the land, so it only shows through where the
+               coastline curve dips below its resting level, no manual
+               clipping needed. Purely decorative/static; the actual
+               game-driven flooding is csFloodOverlay, drawn later/on top. -->
+          <rect x="0" y="214" width="960" height="36" fill="url(#seaGradA)"/>
+          <line x1="0" y1="214" x2="220" y2="214" stroke="#BFEFFB" stroke-width="2" opacity=".6"/>
+
+          <path d="M0,250 L0,236 L80,230 L150,216 L220,202 L300,196 L560,193 L680,190 L760,150 L860,106 L960,92 L960,250 Z" fill="#6FB86E"/>
+          <path d="M680,190 L760,150 L860,106 L960,92 L960,250 L680,250 Z" fill="#5CA85D"/>
+          <path d="M700,182 Q820,150 940,150" stroke="#c9c9cd" stroke-width="4" fill="none" opacity=".9"/>
+          <g fill="#3f8f57"><circle cx="795" cy="150" r="12"/><circle cx="812" cy="156" r="9"/><circle cx="845" cy="132" r="10"/></g>
+          <path d="M0,236 L80,230 L150,216 L220,202 L220,250 L0,250 Z" fill="#EAD8AE"/>
+
+          <g><rect x="205" y="168" width="5" height="36" fill="#8a5a3b" transform="rotate(8 207 186)"/>
+             <g fill="#2f8f4e"><ellipse cx="207" cy="166" rx="20" ry="6" transform="rotate(20 207 166)"/><ellipse cx="207" cy="166" rx="20" ry="6" transform="rotate(-20 207 166)"/><ellipse cx="207" cy="166" rx="6" ry="18"/></g></g>
+
+          <path d="M230,203 L680,197" stroke="#2b2b2f" stroke-width="12" fill="none"/>
+          <path d="M230,203 L680,197" stroke="#F5C542" stroke-width="2" stroke-dasharray="10 10" fill="none"/>
+
+          <g><rect x="284" y="158" width="32" height="38" rx="2" fill="#F3E9D2" stroke="#e4d7bf" stroke-width="1"/><polygon points="279,158 321,158 300,140" fill="#D2352A"/><rect x="294" y="172" width="12" height="18" rx="1.5" fill="#7FA9BB"/><rect x="290" y="166" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="306" y="166" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="284" y="190" width="5" height="9" fill="#b58a5a"/><rect x="311" y="190" width="5" height="9" fill="#b58a5a"/></g>
+          <g><rect x="392" y="157" width="32" height="38" rx="2" fill="#F3D8DE" stroke="#e4d7bf" stroke-width="1"/><polygon points="387,157 429,157 408,139" fill="#D2352A"/><rect x="402" y="171" width="12" height="18" rx="1.5" fill="#7FA9BB"/><rect x="398" y="165" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="414" y="165" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="392" y="189" width="5" height="9" fill="#b58a5a"/><rect x="419" y="189" width="5" height="9" fill="#b58a5a"/></g>
+          <g><rect x="500" y="156" width="32" height="38" rx="2" fill="#F3E9D2" stroke="#e4d7bf" stroke-width="1"/><polygon points="495,156 537,156 516,138" fill="#D2352A"/><rect x="510" y="170" width="12" height="18" rx="1.5" fill="#7FA9BB"/><rect x="506" y="164" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="522" y="164" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="500" y="188" width="5" height="9" fill="#b58a5a"/><rect x="527" y="188" width="5" height="9" fill="#b58a5a"/></g>
+          <g><rect x="596" y="155" width="32" height="38" rx="2" fill="#F3D8DE" stroke="#e4d7bf" stroke-width="1"/><polygon points="591,155 633,155 612,137" fill="#D2352A"/><rect x="606" y="169" width="12" height="18" rx="1.5" fill="#7FA9BB"/><rect x="602" y="163" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="618" y="163" width="10" height="9" rx="1.5" fill="#BFE0F2"/><rect x="596" y="187" width="5" height="9" fill="#b58a5a"/><rect x="623" y="187" width="5" height="9" fill="#b58a5a"/></g>
+
+          <g id="csNatureTrees" opacity="0" style="transition:opacity 0.6s"><ellipse cx="248" cy="180" rx="15" ry="18" fill="#388e3c"/><rect x="245" y="193" width="5" height="11" fill="#5d4037"/><ellipse cx="268" cy="183" rx="13" ry="15" fill="#43a047"/><rect x="265" y="194" width="5" height="9" fill="#5d4037"/><ellipse cx="234" cy="184" rx="11" ry="14" fill="#2e7d32"/><rect x="231" y="195" width="5" height="8" fill="#5d4037"/></g>
+          <g id="csSandbags" opacity="0" style="transition:opacity 0.6s"><rect x="243" y="190" width="66" height="9" rx="4" fill="#c8a84b"/><rect x="247" y="182" width="58" height="8" rx="3" fill="#b8963a"/><rect x="250" y="175" width="46" height="7" rx="3" fill="#c8a84b" opacity="0.8"/></g>
+          <g id="csFloodWall" opacity="0" style="transition:opacity 0.6s"><rect x="240" y="162" width="9" height="38" fill="#607d8b" rx="1.5"/><rect x="253" y="160" width="9" height="40" fill="#546e7a" rx="1.5"/><rect x="266" y="162" width="9" height="38" fill="#607d8b" rx="1.5"/><rect x="241" y="159" width="35" height="5" fill="#78909c" rx="1"/></g>
+
+          <g>
+            <path id="csRiverBody" d="M904,150 C860,178 828,198 788,208 C704,222 640,228 560,230 C520,231 486,231 460,232" fill="none" stroke="#5C8F63" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" opacity=".40"/>
+            <path d="M904,150 C860,178 828,198 788,208 C704,222 640,228 560,230 C520,231 486,231 460,232" fill="none" stroke="url(#riverGradA)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M904,150 C860,178 828,198 788,208 C704,222 640,228 560,230 C520,231 486,231 460,232" fill="none" stroke="#1E7FA0" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" opacity=".5"/>
+            <path class="cs-river-flow" d="M904,150 C860,178 828,198 788,208 C704,222 640,228 560,230 C520,231 486,231 460,232" fill="none" stroke="#DFF6FF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="14 22" opacity=".85"/>
+            <ellipse cx="462" cy="233" rx="20" ry="6" fill="url(#riverGradA)" opacity=".75"/>
+          </g>
+
+          <rect id="csFloodOverlay" x="0" y="250" width="960" height="0" fill="url(#floodGradA)" opacity="0"/>
+          <path id="csFloodWave" d="" stroke="rgba(255,255,255,0.55)" stroke-width="2.2" fill="none" opacity="0"/>
+          <rect id="csDamageFlash" width="960" height="250" fill="#ff1744" opacity="0" style="pointer-events:none"/>
+          <g id="csSlrMarker" opacity="0" style="transition:opacity 1s ease"><line x1="0" y1="191" x2="960" y2="191" stroke="#e53935" stroke-width="2" stroke-dasharray="12,7"/><rect x="4" y="177" width="150" height="18" rx="9" fill="rgba(183,28,28,0.88)"/><text x="12" y="190" font-size="11" font-family="Nunito,Arial,sans-serif" font-weight="bold" fill="white">▲ New Sea Level +0.5m</text></g>
+        </g>
+      </svg>
+      <div id="pill-surge" class="cs-driver-pill"><span class="pill-icon">🌊</span><span class="pill-label"><strong>A · Storm Surge</strong><span>dominant in coastal zone</span></span></div>
+      <div id="pill-tide" class="cs-driver-pill" style="left:3%;top:28%;"><span class="pill-icon">🌑</span><span class="pill-label"><strong>A · High Tide</strong><span>coastal sunny-day flood</span></span></div>
+      <div id="pill-rain" class="cs-driver-pill"><span class="pill-icon">🌧️</span><span class="pill-label"><strong>B · Heavy Rain</strong><span>dominant in upland</span></span></div>
+      <div id="pill-lightrain" class="cs-driver-pill" style="right:3%;top:28%;"><span class="pill-icon">🌦️</span><span class="pill-label"><strong>B · Light Rain</strong><span>upland saturation</span></span></div>
+      <div id="pill-river" class="cs-driver-pill"><span class="pill-icon">🌊</span><span class="pill-label"><strong>B · River Overflow</strong><span>upland riverine flood</span></span></div>
+      <div id="pill-thunder" class="cs-driver-pill"><span class="pill-icon">⛈️</span><span class="pill-label"><strong>B · Thunderstorm</strong><span>inland flash flood</span></span></div>
+      <div id="pill-compound" class="cs-driver-pill"><span class="pill-icon">⚡</span><span class="pill-label"><strong>C · Compound Flooding</strong><span>different drivers amplify each other</span></span></div>
+      <div id="pill-slr" class="cs-driver-pill"><span class="pill-icon">📈</span><span class="pill-label"><strong>Sea Level Rise +0.5m</strong><span>raises coastal baseline going forward</span></span></div>
+    </div>
+    <div class="cs-zones"><div class="cs-z1">COASTAL</div><div class="cs-z2">TRANSITION ZONE</div><div class="cs-z3">UPLAND</div></div>
+
+	
+    <div class="round-dots" id="roundDots">
+      <span style="font-size:0.8em;color:var(--on-dark-soft);margin-right:4px;">Rounds:</span>
+      <div class="round-dot active" id="dot0"></div>
+      <div class="round-dot future" id="dot1"></div>
+      <div class="round-dot future" id="dot2"></div>
+      <div class="round-dot future" id="dot3"></div>
+    </div>
+
+    <!-- Google Sheets status strip -->
+    <div id="sheetsStatusStrip"></div>
+
+    <div id="impactDisplay" style="display:none;background:var(--track);border:1px solid var(--panel-border);border-radius:8px;padding:8px 14px;font-size:0.85em;margin-bottom:8px;text-align:center;color:var(--on-dark);">
+      <span id="impactText"></span>
+    </div>
+    <canvas id="historyChart" height="90"></canvas>
+
+    <div id="phaseTitle" class="phase-heading">
+      <h2>Vote on Protection</h2>
+      <span class="round-indicator">Round <span id="roundCounter">1</span>/4</span>
+    </div>
+    <!-- Voting countdown, sitting directly under the Round x/4 indicator.
+         Deliberately a SIBLING of #phaseTitle rather than inside it: three
+         places in js/app.js (switchToWeatherPhase, startNextRound,
+         resetGame) rewrite #phaseTitle.innerHTML wholesale, which would
+         destroy #timer and break startTimer()'s lookup. -->
+    <div id="roundTimerRow">
+      <span class="rt-label">⏱ Time left</span>
+      <strong id="timer">03:00</strong>
+    </div>
+    <div id="mobileWidgetSlot"></div>
+    <div id="votingStatus"></div>
+    <div id="playerList" class="player-list"></div>
+
+    <div id="protectionOptions" class="protection-options">
+      <div class="protection-card pc-sandbags" onclick="castVote('sandbags')">
+        <div class="card-icon">🪣</div>
+        <h3>Sandbags</h3>
+        <p>Cost: <strong id="sbCostLabel" style="color:var(--teal);">$8</strong> &nbsp;|&nbsp; Protects: <strong id="sbProtLabel" style="color:var(--emerald);">$10</strong></p>
+        <p style="font-size:0.78em;color:var(--on-dark-mut);">😊 Satisfaction: <strong>neutral</strong></p>
+        <p class="card-fact">Fast, temporary protection, works for this round only. Used in coastal cities worldwide during emergencies.</p>
+      </div>
+      <div class="protection-card pc-trees" onclick="castVote('trees')">
+        <div class="card-icon">🌳</div>
+        <h3>Trees &amp; Parks</h3>
+        <p>Cost: <strong id="trCostLabel" style="color:var(--emerald);">$14</strong> &nbsp;|&nbsp; Protects: <strong id="trProtLabel" style="color:var(--emerald);">$6</strong> <span style="font-size:0.75em;color:var(--emerald);">↑ grows each round, persistent</span></p>
+        <p style="font-size:0.78em;color:var(--emerald);">😊 Satisfaction: <strong id="trSatLabel">+5</strong></p>
+        <p class="card-fact">Nature-based solution. Absorbs water AND provides shade, wildlife habitat, and cooling.</p>
+      </div>
+      <div class="protection-card pc-wall" onclick="castVote('wall')">
+        <div class="card-icon">🧱</div>
+        <h3>Flood Wall</h3>
+        <p>Cost: <strong id="wallCostLabel" style="color:var(--sapphire);">$24</strong> &nbsp;|&nbsp; Protects: <strong id="wallProtLabel" style="color:var(--emerald);">$16</strong> <span style="font-size:0.75em;color:var(--sapphire);">persistent</span></p>
+        <p style="font-size:0.78em;color:var(--garnet);">😊 Satisfaction: <strong id="wallSatLabel">−5</strong></p>
+        <p class="card-fact">Matches coastal storms (surge, high tide) best. Requires ongoing maintenance, skip it and lose about a third of its protection.</p>
+      </div>
+      <div class="protection-card pc-hold" onclick="castVote('hold')">
+        <div class="card-icon">🤲</div>
+        <h3 id="holdCardTitle">No New Investment</h3>
+        <p>Cost: <strong style="color:var(--on-dark-mut);">$0</strong> &nbsp;|&nbsp; Protects: <strong style="color:var(--emerald);">$0</strong></p>
+        <p style="font-size:0.78em;color:var(--on-dark-mut);">😊 Satisfaction: <strong>neutral</strong></p>
+        <p class="card-fact" id="holdCardFact"></p>
+      </div>
+    </div>
+
+    <div id="diceModal" class="modal">
+      <div class="modal-content" style="text-align:center;">
+        <h2>🎲 Roll the Weather Dice!</h2>
+        <div id="diceArea" class="dice-display">
+          <div class="dice-box">
+            <div id="dice1" class="dice" onclick="handleDiceCardClick()">
+              <div class="die-cube die-land-3" aria-hidden="true">
+                <div class="die-face face-1"><i class="pip p-c"></i></div>
+                <div class="die-face face-2"><i class="pip p-tl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-3"><i class="pip p-tl"></i><i class="pip p-c"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-4"><i class="pip p-tl"></i><i class="pip p-tr"></i><i class="pip p-bl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-5"><i class="pip p-tl"></i><i class="pip p-tr"></i><i class="pip p-c"></i><i class="pip p-bl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-6"><i class="pip p-tl"></i><i class="pip p-ml"></i><i class="pip p-bl"></i><i class="pip p-tr"></i><i class="pip p-mr"></i><i class="pip p-br"></i></div>
+              </div>
+              <div class="weather-result"><div class="weather-icon">🎲</div><div class="weather-text">Tap to roll</div></div>
+            </div>
+          </div>
+          <div class="dice-box">
+            <div id="dice2" class="dice" onclick="handleDiceCardClick()">
+              <div class="die-cube die-land-5" aria-hidden="true">
+                <div class="die-face face-1"><i class="pip p-c"></i></div>
+                <div class="die-face face-2"><i class="pip p-tl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-3"><i class="pip p-tl"></i><i class="pip p-c"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-4"><i class="pip p-tl"></i><i class="pip p-tr"></i><i class="pip p-bl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-5"><i class="pip p-tl"></i><i class="pip p-tr"></i><i class="pip p-c"></i><i class="pip p-bl"></i><i class="pip p-br"></i></div>
+                <div class="die-face face-6"><i class="pip p-tl"></i><i class="pip p-ml"></i><i class="pip p-bl"></i><i class="pip p-tr"></i><i class="pip p-mr"></i><i class="pip p-br"></i></div>
+              </div>
+              <div class="weather-result"><div class="weather-icon">🎲</div><div class="weather-text">Tap to roll</div></div>
+            </div>
+          </div>
+          <div id="reactionBar"></div>
+        </div>
+      </div>
+    </div>
+
+  <!-- Instructions Modal -->
+  <div id="instructionsModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeInstructionsModal()">&times;</span>
+      <h2>Game Instructions</h2>
+      <div class="instruction-content">
+        <p>Welcome to Save Your City! In this game, you'll work together to protect your city from flooding.</p>
+        <h3>Game Overview</h3>
+        <div class="instruction-step"><strong>The game lasts 4 rounds</strong>. Each round consists of:<ol><li>Vote on which protection to build</li><li>Roll weather dice to see what floods occur</li><li>Calculate damage and update budget</li></ol></div>
+        <h3>Protection Choices</h3>
+        <table class="intro-table">
+          <thead><tr><th>Choice</th><th>Cost</th><th>Lasts</th><th>Best against</th></tr></thead>
+          <tbody>
+            <tr><td>Sandbags</td><td>$8</td><td>This round only</td><td>Quick, any threat</td></tr>
+            <tr><td>Trees &amp; Parks</td><td>$14</td><td>Grows stronger if kept</td><td>Rain (+ boosts satisfaction)</td></tr>
+            <tr><td>Flood Wall</td><td>$24</td><td>Kept, needs upkeep</td><td>Coastal storms (− satisfaction)</td></tr>
+            <tr><td>Nothing</td><td>$0</td><td>-</td><td>Saving for later</td></tr>
+          </tbody>
+        </table>
+        <p>Protection works better or worse depending on what actually floods. A wall stops storm surge but not rain; trees are the reverse.</p>
+        <div class="formula">Damage = Threat − Protection</div>
+        <p style="font-size:0.82em;color:var(--on-dark-mut);font-style:italic;">Dollar values in this game are simplified educational game-budget units, not real infrastructure prices.</p>
+      </div>
+      <button class="button" onclick="closeInstructionsModal()">Start Playing!</button>
+    </div>
+  </div>
+
+  <!-- Adaptation Modal -->
+  <div id="adaptModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeAdaptModal()">&times;</span>
+      <h2 id="adaptTitle"></h2>
+      <p id="adaptText"></p>
+      <button class="button" onclick="closeAdaptModal()">OK</button>
+    </div>
+  </div>
+
+  <!-- Compound Flood Modal -->
+  <div id="compoundModal" class="modal" style="z-index:1550;">
+    <div class="modal-content">
+      <span class="close" onclick="closeCompoundModal()">&times;</span>
+      <h2>⚡ Compound Flooding!</h2>
+      <p>These two events come from different sources and interact, that's +$10 extra damage. Same-source events don't stack this way.</p>
+      <button class="button" onclick="closeCompoundModal()">I understand!</button>
+    </div>
+  </div>
+
+  <!-- Weather Info Modal -->
+  <div id="weatherInfoModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeWeatherInfoModal()">&times;</span>
+      <h2 id="weatherInfoTitle"></h2>
+      <div class="severity-bar-wrap">
+        <label>Flood Severity: <span id="severityNum">?</span> / 9</label>
+        <div class="severity-track"><div class="severity-fill" id="severityFill" style="width:0%;background:var(--garnet);"></div><div class="severity-label" id="severityLabel"></div></div>
+      </div>
+      <p id="weatherInfoExplain"></p>
+      <div class="info-box" id="weatherInfoRealworld"></div>
+      <p class="discuss-q" id="weatherInfoDiscuss"></p>
+      <button class="button" onclick="closeWeatherInfoModal()">Got it →</button>
+    </div>
+  </div>
+
+  <!-- Results Modal, animated SVG/CSS visuals (frp = "flooding results
+       popup"), rendered by js/floodingResultsViz.js from showResults()'s
+       real per-round values. See flooding-results-popup.html for the
+       standalone sample-data design reference this was built from. -->
+  <div id="resultsModal" class="modal">
+    <div class="modal-content">
+      <span class="close" onclick="closeResultsModal()">&times;</span>
+      <h2>Flooding Results</h2>
+      <div id="frpWeatherPills"></div>
+      <div id="frpWaterfall"></div>
+      <div id="frpImpact"></div>
+      <div id="frpBudget"></div>
+      <div id="nfResults"></div>
+      <div id="frpCumulative"></div>
+      <button class="button secondary" style="margin-bottom:10px;" onclick="document.getElementById('interactionModal').style.display='block'">⚡ How did these events interact?</button>
+      <button class="button" onclick="closeResultsModal()">Continue</button>
+    </div>
+  </div>
+
+<!-- Event Interaction Modal -->
+  <div id="interactionModal" class="modal" style="z-index:1600;">
+    <div class="modal-content" style="max-width:700px;">
+      <span class="close" onclick="document.getElementById('interactionModal').style.display='none'">&times;</span>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;">
+        <h2 style="margin:0;">⚡ How These Events Interact</h2>
+        <span class="cv-badge" id="cvBadge" style="margin-left:auto;">COMPOUND FLOOD</span>
+      </div>
+      <div class="cv-drivers" style="border-radius:12px;overflow:hidden;margin-bottom:14px;">
+        <div class="cv-driver" id="cvDriver1"><span class="cv-driver-icon" id="cvIcon1">🌊</span><div class="cv-driver-name" id="cvName1">Event 1</div><div class="cv-driver-sev" id="cvSev1">Severity ?/9</div><div class="cv-driver-dmg" id="cvDmg1">$0 damage</div></div>
+        <div class="cv-connector">+<span id="cvConnectorLabel">AMPLIFIES</span></div>
+        <div class="cv-driver" id="cvDriver2"><span class="cv-driver-icon" id="cvIcon2">🌧️</span><div class="cv-driver-name" id="cvName2">Event 2</div><div class="cv-driver-sev" id="cvSev2">Severity ?/9</div><div class="cv-driver-dmg" id="cvDmg2">$0 damage</div></div>
+      </div>
+      <div class="cv-canvas-row" style="border-top:none;padding:0 0 10px;">
+        <label>Damage breakdown, how the two events combine:</label>
+        <canvas id="interactionCanvas" height="160"></canvas>
+      </div>
+      <div class="cv-explain" id="cvExplain" style="border-radius:8px;"></div>
+      <div class="info-box" id="cvRealWorld" style="margin-top:12px;"></div>
+      <p class="discuss-q" id="cvDiscuss"></p>
+      <div class="cv-totals" style="border-radius:10px;margin-top:14px;">
+        <div class="cv-total-cell"><div>Individual Total</div><span class="cv-val red" id="cvIndividual">$0</span></div>
+        <div class="cv-total-cell"><span id="cvCompoundLabel">Compound Bonus</span><span class="cv-val yellow" id="cvCompoundVal">+$0</span></div>
+        <div class="cv-total-cell"><div>Combined Threat</div><span class="cv-val red" id="cvCombined">$0</span></div>
+        <div class="cv-total-cell"><div>After Protection</div><span class="cv-val green" id="cvAfterProt">$0</span></div>
+      </div>
+      <button class="button" onclick="document.getElementById('interactionModal').style.display='none'">Got it!</button>
+    </div>
+  </div>
+  
+  <!-- Maintenance Modal -->
+  <div id="maintenanceModal" class="modal">
+    <div class="modal-content">
+      <h2>🔧 Maintenance Decision</h2>
+      <p>Your Flood Wall needs upkeep. Pay $8 to keep it at full strength, or skip and lose about a third of its protection.</p>
+      <p id="maintenanceWallSummary" style="font-weight:700;color:var(--on-dark);"></p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;">
+        <button class="button" onclick="payMaintenance()">✅ Pay $8 Maintenance<br><small>Full wall protection kept</small></button>
+        <button class="button secondary" onclick="skipMaintenance()">⚠️ Skip Maintenance<br><small>Wall protection −35%</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown instead of maintenanceModal when the team owns no wall (spec
+       §9), nothing to maintain, so no meaningless choice is presented. -->
+  <div id="maintenanceSkipModal" class="modal">
+    <div class="modal-content">
+      <h2>🔧 No Structural Maintenance Needed</h2>
+      <p>Your team hasn't built a Flood Wall, so there's no structural maintenance to pay for this round. Sandbags are temporary and Trees &amp; Parks need no upkeep, maintenance only applies to walls.</p>
+      <button class="button" onclick="closeMaintenanceSkipModal()">Continue</button>
+    </div>
+  </div>
+
+  <!-- Sea Level Rise Modal -->
+  <div id="seaLevelRiseModal" class="modal" style="z-index:1800;display:none;">
+    <div class="modal-content" style="max-width:820px;padding:0;overflow:hidden;border-radius:16px;background:var(--panel);max-height:96vh;overflow-y:auto;">
+      <div style="background:var(--garnet);padding:16px 20px;display:flex;align-items:center;gap:12px;">
+        <div style="font-size:2em;animation:slrPulse 1.2s ease-in-out infinite;">🌊</div>
+        <div>
+          <div style="font-family:'Fredoka One',cursive;color:var(--on-dark);font-size:1.3em;line-height:1;">Sea Level Rise Alert!</div>
+          <div style="color:rgba(255,255,255,0.8);font-size:0.78em;margin-top:2px;">Climate change has raised baseline sea levels between Round 2 and Round 3</div>
+        </div>
+      </div>
+      <div style="padding:8px 20px;background:var(--track);text-align:center;font-family:'Nunito',sans-serif;font-weight:700;color:var(--on-dark);font-size:0.85em;">🌊 Sea levels have risen. Coastal flood events now hit harder for the rest of the game. Rain- and river-only rounds are unaffected.</div>
+      <div style="position:relative;background:var(--track);">
+        <canvas id="slrCanvas" width="800" height="420" style="display:block;width:100%;height:420px;background:var(--canvas);border-radius:0;"></canvas>
+        <canvas id="slr3dCanvas" style="display:none;width:100%;height:420px;background:var(--canvas);border-radius:0;"></canvas>
+        <div id="slrStats" style="position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;opacity:0;transition:opacity 0.8s ease 1.5s;">
+          <div style="background:var(--garnet);color:var(--on-dark);border-radius:10px;padding:6px 12px;font-family:'Fredoka One',cursive;font-size:0.9em;text-align:center;">↑ +0.5m Rise</div>
+          <div style="background:var(--sapphire);color:var(--on-dark);border-radius:10px;padding:6px 12px;font-family:'Fredoka One',cursive;font-size:0.85em;text-align:center;">+$5 Coastal Threat/Round</div>
+        </div>
+      </div>
+      <div style="padding:16px 20px;background:var(--panel);border-top:1px solid var(--panel-border);">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+          <div style="background:var(--track);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--panel-border);"><div style="font-family:'Fredoka One',cursive;color:var(--garnet);font-size:1.3em;">Coastal</div><div style="font-size:0.7em;color:var(--on-dark-mut);margin-top:2px;">Only coastal events<br>get more threatening</div></div>
+          <div style="background:var(--track);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--panel-border);"><div style="font-family:'Fredoka One',cursive;color:var(--amethyst);font-size:1.3em;">+$5</div><div style="font-size:0.7em;color:var(--on-dark-mut);margin-top:2px;">Extra threat, coastal<br>rounds only</div></div>
+          <div style="background:var(--track);border-radius:10px;padding:10px;text-align:center;border:1px solid var(--panel-border);"><div style="font-family:'Fredoka One',cursive;color:var(--sapphire);font-size:1.3em;">Real</div><div style="font-size:0.7em;color:var(--on-dark-mut);margin-top:2px;">IPCC-projected<br>coastal threat</div></div>
+        </div>
+        <button class="button" onclick="closeSeaLevelRiseModal()" style="width:100%;font-size:1em;padding:12px;">⚠️ Understood, Continue to Round 3</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Screen (Pre-game-over) -->
+  <div id="resultsScreen">
+    <div class="rs-inner">
+      <div class="rs-city-header">
+        <span class="rs-city-icon" id="rsCityIcon">🏙️</span>
+        <h1 id="rsCityName">Coastal City</h1>
+        <div class="rs-subtitle" id="rsSubtitle">Season complete, here's how your city did</div>
+      </div>
+      <div class="rs-report-card"><h2>📊 City Report Card</h2><div class="rs-grades-grid" id="rsGradesGrid"></div></div>
+      <div class="rs-badges"><h2>🏅 Achievements</h2><div id="rsBadgesContent"></div></div>
+      <div class="rs-impact">
+        <h2>🌊 Total Flood Impact</h2>
+        <div class="rs-impact-grid">
+          <div class="rs-impact-cell"><div class="rs-impact-val" id="rsHomes">0</div><div class="rs-impact-lbl">🏠 Homes Flooded</div></div>
+          <div class="rs-impact-cell"><div class="rs-impact-val" id="rsRoads">0</div><div class="rs-impact-lbl">🚧 Road Closures</div></div>
+          <div class="rs-impact-cell"><div class="rs-impact-val" id="rsPeople">0</div><div class="rs-impact-lbl">👥 People Impacted</div></div>
+        </div>
+      </div>
+      <div class="rs-roles" id="rsRolesSection"><h2>🎭 Secret Role Results</h2><div id="rsRolesContent"></div></div>
+      <div id="rsChiLine" style="display:none;background:var(--track);border-left:4px solid var(--teal);border-radius:8px;padding:10px 14px;margin:10px 0;font-size:0.85em;color:var(--on-dark);"></div>
+      <button class="rs-cta" id="classroomSurveyStartBtn" onclick="startSurveyFromResults()">📝 Start Reflection →</button>
+      <div id="classroomSurveyPanel" style="display:none;background:var(--track);border:1px solid var(--panel-border);border-radius:14px;padding:16px 18px;margin-top:14px;">
+        <p style="margin:0 0 10px;font-size:0.85em;color:var(--on-dark-mut);font-family:'Nunito',sans-serif;">📱 Waiting for the reflection on student devices, room code <strong id="classroomSurveyPanelCode">----</strong></p>
+        <div id="classroomSurveyStatusList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+        <button type="button" class="button secondary" style="font-size:0.85em;padding:8px 18px;" onclick="classroomForceFinishSurvey()">⏭️ Skip ahead (show results now)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Survey Results Screen -->
+  <div id="surveyResultsScreen" style="display:none;position:fixed;inset:0;z-index:1600;background:var(--track);overflow-y:auto;">
+    <div id="srsActionBar" style="position:sticky;top:0;z-index:10;background:var(--panel);border-bottom:1px solid var(--panel-border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:none;">
+      <div style="font-family:'Fredoka One',cursive;color:var(--on-dark);font-size:1em;">📋 Reflection Results</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button onclick="window.print()" style="background:var(--track);color:var(--sapphire);border:none;border-radius:20px;padding:7px 16px;font-family:'Fredoka One',cursive;font-size:0.85em;cursor:pointer;white-space:nowrap;">🖨️ Print / PDF</button>
+        <button onclick="startNewGame()" style="background:var(--teal);color:#FFFFFF;border:none;border-radius:20px;padding:7px 16px;font-family:'Fredoka One',cursive;font-size:0.85em;cursor:pointer;white-space:nowrap;box-shadow:0 4px 0 var(--teal-shadow);">🔄 Play Again</button>
+      </div>
+    </div>
+    <div id="srsContent" style="max-width:800px;margin:0 auto;padding:24px 16px 60px;font-family:'Georgia',serif;">
+      <div class="print-only" style="display:none;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--panel-border);">
+        <h1 style="font-family:'Fredoka One',cursive;color:var(--on-dark);margin:0 0 4px;font-size:1.8em;">🌊 Flood Busters, Reflection Results</h1>
+        <div id="srsPrintMeta" style="color:var(--on-dark-mut);font-size:0.85em;"></div>
+      </div>
+      <div id="srsGameSummary" style="background:var(--panel);border:1px solid var(--panel-border);color:var(--on-dark);border-radius:16px;padding:18px 20px;margin-bottom:20px;"></div>
+      <div style="background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:none;">
+        <h2 style="font-family:'Fredoka One',cursive;color:var(--on-dark);margin:0 0 14px;font-size:1.2em;">📊 City Report Card</h2>
+        <div id="srsGradesGrid" class="rs-grades-grid" style="background:var(--panel);"></div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:none;">
+        <h2 style="font-family:'Fredoka One',cursive;color:var(--on-dark);margin:0 0 6px;font-size:1.2em;">📈 Class Statistics</h2>
+        <p style="font-size:0.82em;color:var(--on-dark-mut);margin:0 0 16px;font-family:'Nunito',sans-serif;">How many players chose each answer</p>
+        <div id="srsClassStats"></div>
+      </div>
+      <div id="srsAIInsights" style="background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:none;"></div>
+      <div style="background:var(--track);border:1px solid var(--panel-border);border-radius:16px;padding:20px;margin-bottom:16px;">
+        <h2 style="font-family:'Fredoka One',cursive;color:var(--on-dark);margin:0 0 12px;font-size:1.1em;">🧠 Key Concepts Covered</h2>
+        <div class="concepts-grid">
+          <div class="concept-item"><strong>Compound Flooding</strong><br>Different flood drivers, coastal water, rainfall, or river flow, occurring together and interacting cause more damage than either alone.</div>
+          <div class="concept-item"><strong>Sea Level Rise</strong><br>Even small rises amplify coastal hazards like storm surge and high tide specifically.</div>
+          <div class="concept-item"><strong>Cost-Benefit Analysis</strong><br>Every $ spent on protection must be weighed against the risk it reduces.</div>
+          <div class="concept-item"><strong>Nature-Based Solutions</strong><br>Trees and wetlands protect AND provide co-benefits hard infrastructure cannot.</div>
+          <div class="concept-item"><strong>No Single Best Adaptation</strong><br>The best choice depends on the expected hazard, timing, existing protection, budget, maintenance needs, and community priorities.</div>
+        </div>
+      </div>
+      <div class="no-print" style="text-align:center;margin-top:8px;">
+        <button onclick="startNewGame()" style="padding:14px 36px;border-radius:999px;border:none;cursor:pointer;font-family:'Fredoka One',cursive;font-size:1.1em;background:var(--teal);color:#FFFFFF;box-shadow:0 4px 0 var(--teal-shadow);transition:transform 0.15s;">🔄 Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Survey Screen -->
+  <div id="surveyScreen" style="display:none;position:fixed;inset:0;z-index:3000;background:linear-gradient(160deg,#0d1b2a,#1b2d45);overflow-y:auto;padding:20px 16px 40px;">
+    <div style="max-width:min(760px,92vw);margin:0 auto;">
+      <div id="surveyPlayerHeader" style="text-align:center;margin-bottom:24px;">
+        <div id="surveyPlayerEmoji" style="font-size:3em;display:block;margin-bottom:6px;">🦸</div>
+        <div id="surveyPlayerName" style="font-family:'Fredoka One',cursive;color:white;font-size:1.6em;"></div>
+        <div id="surveyPlayerSub" style="color:rgba(255,255,255,0.6);font-size:0.85em;margin-top:4px;"></div>
+      </div>
+      <div id="surveyDots" style="display:flex;justify-content:center;gap:8px;margin-bottom:28px;"></div>
+      <div id="surveyCard" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:24px 20px;">
+        <div id="surveyQNum" style="font-size:0.75em;color:rgba(255,255,255,0.5);margin-bottom:8px;font-family:'Nunito',sans-serif;font-weight:700;text-transform:uppercase;letter-spacing:1px;"></div>
+        <div id="surveyQuestion" style="font-family:'Fredoka One',cursive;color:white;font-size:clamp(1em,3.5vw,1.25em);line-height:1.4;margin-bottom:20px;"></div>
+        <div id="surveyOptions" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+      <div style="text-align:center;margin-top:16px;">
+        <button onclick="skipSurveyQuestion()" style="background:none;border:none;color:rgba(255,255,255,0.4);font-size:0.8em;cursor:pointer;font-family:'Nunito',sans-serif;text-decoration:underline;">Skip this question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pre-Game Survey Screen (pass-the-device, single-device/non-classroom
+       mode only), same 6 Likert items students get on their own device in
+       classroom mode, asked here once per player right after roles are
+       assigned, before round 1. -->
+  <div id="preSurveyScreen" style="display:none;position:fixed;inset:0;z-index:3000;background:linear-gradient(160deg,#0d1b2a,#1b2d45);overflow-y:auto;padding:20px 16px 40px;">
+    <div id="preSurveyWrapper" style="max-width:min(760px,92vw);margin:0 auto;">
+      <div id="preSurveyPlayerHeader" style="text-align:center;margin-bottom:20px;">
+        <div id="preSurveyPlayerEmoji" style="font-size:3em;display:block;margin-bottom:6px;">🦸</div>
+        <div id="preSurveyPlayerName" style="font-family:'Fredoka One',cursive;color:white;font-size:1.6em;"></div>
+        <div id="preSurveyPlayerSub" style="color:rgba(255,255,255,0.6);font-size:0.85em;margin-top:4px;"></div>
+        <div style="color:rgba(255,255,255,0.55);font-size:0.82em;margin-top:10px;">📋 Before we start, 6 quick questions about flooding and your community. For research purposes only.</div>
+      </div>
+      <div id="preSurveyCard" style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:24px 20px;">
+        <div id="preLikertContainer"></div>
+        <button class="button" style="width:100%;margin-top:6px;" onclick="submitPreSurveyForHost()">Continue</button>
+        <div id="preSurveyError" style="color:#ff8a80;font-family:'Nunito',sans-serif;font-size:0.85em;text-align:center;min-height:1.2em;margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Game Likert Screen (pass-the-device, single-device/non-classroom
+       mode only), the same 6 items again, shown per player right before
+       their existing 5-question experience survey below. -->
+  <div id="postLikertScreen" style="display:none;position:fixed;inset:0;z-index:3000;background:linear-gradient(160deg,#0d1b2a,#1b2d45);overflow-y:auto;padding:20px 16px 40px;">
+    <div style="max-width:min(760px,92vw);margin:0 auto;">
+      <div style="text-align:center;margin-bottom:20px;">
+        <div id="postLikertPlayerEmoji" style="font-size:3em;display:block;margin-bottom:6px;">🦸</div>
+        <div id="postLikertPlayerName" style="font-family:'Fredoka One',cursive;color:white;font-size:1.6em;"></div>
+        <div style="color:rgba(255,255,255,0.55);font-size:0.82em;margin-top:10px;">📝 First, the same 6 questions from before the game, then 5 quick questions about your experience.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.15);border-radius:20px;padding:24px 20px;">
+        <div id="postLikertContainer"></div>
+        <button class="button" style="width:100%;margin-top:6px;" onclick="continueFromPostLikert()">Continue</button>
+        <div id="postLikertError" style="color:#ff8a80;font-family:'Nunito',sans-serif;font-size:0.85em;text-align:center;min-height:1.2em;margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report Modal -->
+  <div id="reportModal">
+    <div class="report-topbar">
+      <div class="report-topbar-left"><h1>📊 Game Performance Report</h1><div class="report-meta-line" id="reportMeta"></div></div>
+      <div class="report-topbar-right">
+        <button class="btn-close-top" onclick="closeReport()" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="report-wrapper"><div id="reportNav"></div><div id="reportPages"></div></div>
+  </div>
+
+  <!-- Secret Roles Modal -->
+  <div id="rolesModal" class="modal">
+    <div class="modal-content">
+      <h2>🎭 Secret Roles Assigned!</h2>
+      <p style="font-size:0.88em;color:var(--on-dark-soft);">Each player has a hidden goal. Keep it secret, or try to negotiate! After voting, see if you can guess each other's roles.</p>
+      <div id="rolesContent"></div>
+      <button class="button" onclick="closeRolesModal()">Start Voting!</button>
+    </div>
+  </div>
+
+  <!-- 90-second forecast and team discussion before every voting phase -->
+  <div id="preVoteModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="preVoteTitle">
+    <div class="modal-content pre-vote-content">
+      <div class="pre-vote-header">
+        <div>
+          <div class="pre-vote-kicker">ROUND <span id="preVoteRound">1</span> OF 4</div>
+          <h2 id="preVoteTitle">🔮 Forecast &amp; Team Discussion</h2>
+        </div>
+        <div class="pre-vote-timer" aria-live="polite">
+          <span>Discussion time</span>
+          <strong id="preVoteTimer">01:30</strong>
+        </div>
+      </div>
+
+      <div id="forecastBanner" class="pre-vote-forecast">
+        <span class="pre-vote-section-icon">🌦️</span>
+        <div>
+          <strong>Round forecast</strong>
+          <p><span id="forecastText">Forecast loading…</span> <small>(forecasts may be imperfect)</small></p>
+        </div>
+      </div>
+
+      <div id="teacherPrompt" class="teacher-prompt pre-vote-discussion">
+        💬 <strong>Discuss:</strong> <span id="teacherPromptText">What are the trade-offs between cheap low-protection options vs. expensive ones? Why might your group disagree?</span>
+      </div>
+
+      <div class="pre-vote-team">
+        <strong>Players discussing</strong>
+        <div id="preVotePlayers" class="pre-vote-player-list"></div>
+      </div>
+
+      <p class="pre-vote-note">Voting begins automatically when the timer reaches zero, or the facilitator can continue when the team is ready.</p>
+      <button id="preVoteReadyBtn" class="button pre-vote-ready" type="button" onclick="beginVotingAfterDiscussion()">Are you ready for voting?</button>
+    </div>
+  </div>
+
+  <canvas id="cityCanvas" style="display:none;"></canvas>
+
+  <!-- Sea-level-rise 3D popup, host screen only, never loaded by vote.html.
+       onerror leaves window.THREE undefined, which slr3dIsAvailable() (see
+       js/slr3d.js) checks before ever attempting 3D, so a failed/blocked
+       CDN load falls back to the existing 2D canvas cleanly. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/slr3d.js"></script>
+  <script src="js/qrcode-lib.js"></script>
+  <!-- Shared config/engine, single source of truth for costs, hazard
+       categories, and effectiveness math (see js/game-config.js). Loaded
+       before strings.js/app.js since both depend on it. -->
+  <script src="js/game-config.js"></script>
+  <script src="js/game-engine.js"></script>
+  <script src="js/strings.js"></script>
+  <!-- Flooding Results popup visuals, host screen only, never loaded by
+       vote.html (the results modal only exists on this page). See
+       js/floodingResultsViz.js. -->
+  <script src="js/floodingResultsViz.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // "No New Investment" card copy comes from STRINGS.hold (js/strings.js)
+    // rather than being hardcoded like the other three cards, per the H3
+    // task's ground rule that new copy lives in strings.js.
+    document.getElementById('holdCardTitle').textContent = STRINGS.hold.cardTitle;
+    document.getElementById('holdCardFact').textContent = STRINGS.hold.cardFact;
+    // Cost/protection/satisfaction numbers on the other three cards come
+    // from GAME_CONFIG (js/game-config.js) rather than being hand-typed
+    // here, single source of truth for prices (spec §4).
+    (function populateCardValuesFromConfig() {
+      const a = GAME_CONFIG.adaptations;
+      const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      set('sbCostLabel', '$' + a.sandbags.cost);
+      set('sbProtLabel', '$' + a.sandbags.baseProtection);
+      set('trCostLabel', '$' + a.trees.cost);
+      set('trSatLabel', '+' + a.trees.satisfactionEffect);
+      set('wallCostLabel', '$' + a.wall.cost);
+      set('wallProtLabel', '$' + a.wall.baseProtection);
+      set('wallSatLabel', String(a.wall.satisfactionEffect));
+    })();
+  </script>
+  <!-- ── RIGHT PANEL ── -->
+  <div id="rightPanel">
+
+    <!-- Team status moved out of the main board to keep the game within one viewport -->
+    <div id="teamStatusPanel">
+      <div class="status-bar">
+        <div>Budget: $<span id="sharedBudget">200</span></div>
+        <div>Protection: $<span id="adaptationValue">0</span></div>
+        <div>😊 Satisfaction: <span id="satisfactionDisplay">100</span></div>
+      </div>
+      <div class="budget-bar-wrap" style="background:var(--track);">
+        <div class="budget-bar-fill" id="satisfactionBarFill" style="width:100%;background:var(--emerald);"></div>
+        <div class="budget-bar-label" id="satisfactionBarLabel">😊 Community Satisfaction: 100/100</div>
+      </div>
+      <div class="budget-bar-wrap">
+        <div class="budget-bar-fill" id="budgetBarFill" style="width:100%;"></div>
+        <div class="budget-bar-label" id="budgetBarLabel">Budget: $200 / $200 (100%)</div>
+      </div>
+    </div>
+
+    <!-- Classroom Mode: live vote status, shown instead of the cards in the
+         main panel while students vote remotely -->
+    <div id="classroomVotingPanel" style="display:none;background:var(--track);border:1px solid var(--panel-border);border-radius:14px;padding:16px 18px;">
+      <p style="margin:0 0 10px;font-size:0.85em;color:var(--on-dark-mut);font-family:'Nunito',sans-serif;">📱 Waiting for votes from student devices, room code <strong id="classroomVotingPanelCode">----</strong></p>
+      <div id="classroomVoteStatusList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px;"></div>
+      <button type="button" class="button secondary" style="font-size:0.85em;padding:8px 18px;" onclick="classroomForceFinish()">⏭️ Force finish (random pick for anyone still missing)</button>
+    </div>
+
+	<div id="roleBadge" style="display:none;text-align:center;">
+      <span id="roleBadgeText" style="display:inline-block;background:var(--chip);color:var(--on-dark);border:1px solid var(--chip-border);border-radius:20px;padding:5px 16px;font-size:0.85em;font-weight:700;font-family:'Nunito',sans-serif;"></span>
+    </div>
+  
+    <!-- Science Advisor -->
+    <div id="facilitatorCard">
+      <div class="fac-header"><span class="fac-icon">🔬</span><span class="fac-label">Science Advisor</span></div>
+      <div class="fac-text" id="facilitatorText">
+        <div class="fac-loading"><div class="fac-dot"></div><div class="fac-dot"></div><div class="fac-dot"></div> thinking…</div>
+      </div>
+    </div>
+    <div id="rpPlaceholder"></div>
+  </div>
+
+  <!-- ── FLOATING CHAT BUTTON ── -->
+  <button id="chatToggleBtn" onclick="chatToggle()">
+    <div id="chatToggleDot"></div>
+    <span id="chatToggleLabel">Flood Busters AI</span>
+  </button>
+
+  <!-- ── CHAT WINDOW ── -->
+  <div id="chatWindow">
+    <div id="chatHeader">
+      <div id="chatHeaderIcon">🤖</div>
+      <div id="chatHeaderText">
+        <div id="chatHeaderTitle">Flood Busters AI</div>
+        <div id="chatHeaderSub"><span id="chatStatusDot"></span> Ask anything, rules, science, strategy</div>
+      </div>
+      <button id="chatCloseBtn" onclick="chatToggle()">✕</button>
+    </div>
+	
+    <div id="chatMessages">
+      <div class="chat-msg bot">👋 Hi! Ask me about game rules, flood science, resilience concepts, or your team's strategy!</div>
+    </div>
+    <div id="chatChips">
+      <button class="chat-chip" onclick="agentAsk('What is compound flooding?')">⚡ Compound flooding?</button>
+      <button class="chat-chip" onclick="agentAsk('What is a nature based solution?')">🌳 Nature-based?</button>
+      <button class="chat-chip" onclick="agentAsk('Which protection is best value?')">🛡️ Best value?</button>
+      <button class="chat-chip" onclick="agentAsk('How does sea level rise affect us?')">🌊 SLR impact?</button>
+      <button class="chat-chip" onclick="agentAsk('Explain the game rules')">📖 Game rules?</button>
+      <button class="chat-chip" onclick="agentAsk('Should we pay maintenance or skip?')">🔧 Maintenance?</button>
+      <button class="chat-chip" onclick="agentAsk('What does resilience mean?')">🛡️ What is resilience?</button>
+    </div>
+    <div id="chatInputRow">
+      <input id="chatInput" type="text" placeholder="Ask about floods, rules, strategy…"
+             onkeydown="if(event.key==='Enter')agentSend()">
+      <button id="chatSendBtn" onclick="agentSend()">➤</button>
+    </div>
+  </div>
+
+
+</body>
+</html>
